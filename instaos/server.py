@@ -4541,10 +4541,51 @@ def api_oficial_status():
 
 @app.post("/api/oficial/conectar")
 def api_oficial_conectar(body: dict):
-    r = _oficial.conectar(body.get("token") or "")
+    r = _oficial.conectar(body.get("token") or "", body.get("conta_id") or "")
     if r.get("ok"):
         threading.Thread(target=_oficial.coletar, daemon=True).start()
     return r
+
+
+# "Conectar com o Instagram", como o Windsor: o Lumio manda a pessoa para o Worker lumio-conectar
+# (Cloudflare), que guarda a chave secreta do app da Meta. Depois do login, o Worker devolve o token
+# para cá num formulário POST. O nonce garante que só volta para cá o login que ESTE Lumio pediu.
+CONECTAR_URL = os.getenv("LUMIO_CONECTAR_URL", "https://lumio-conectar.neuroinova-tech.workers.dev").rstrip("/")
+_oficial_nonces: dict = {}
+_oficial_nonces_usados: dict = {}  # o navegador às vezes manda o retorno duas vezes
+
+
+@app.get("/api/oficial/conectar-link")
+def api_oficial_conectar_link():
+    agora = time.time()
+    for k in [k for k, t in _oficial_nonces.items() if agora - t > 1800]:
+        _oficial_nonces.pop(k, None)
+    n = _secrets.token_urlsafe(24)
+    _oficial_nonces[n] = agora
+    return {"url": f"{CONECTAR_URL}/conectar?porta={PORT}&n={n}"}
+
+
+@app.post("/api/oficial/retorno")
+async def api_oficial_retorno(request: Request):
+    from urllib.parse import parse_qs, quote
+    from fastapi.responses import RedirectResponse
+    campos = {k: v[0] for k, v in parse_qs((await request.body()).decode("utf-8", "replace")).items()}
+    n = campos.get("n") or ""
+    if n and time.time() - _oficial_nonces_usados.get(n, 0) < 300 and _oficial.status().get("conectado"):
+        return RedirectResponse("/?oficial=ok", 303)  # repetição de um retorno que já ligou
+    if not n or _oficial_nonces.pop(n, None) is None:
+        print("[OFICIAL] retorno com nonce desconhecido", flush=True)
+        return RedirectResponse("/?oficial=" + quote("Este retorno não foi pedido por este Lumio. Clique em Conectar de novo."), 303)
+    if campos.get("erro") or not campos.get("token"):
+        print(f"[OFICIAL] retorno sem acesso: {campos.get('erro') or 'sem token'}", flush=True)
+        return RedirectResponse("/?oficial=" + quote(campos.get("erro") or "A Meta não devolveu o acesso."), 303)
+    _oficial_nonces_usados[n] = time.time()
+    r = _oficial.conectar(campos["token"], campos.get("conta_id") or "", api="facebook")
+    if not r.get("ok"):
+        print(f"[OFICIAL] conectar falhou: {r.get('erro')}", flush=True)
+        return RedirectResponse("/?oficial=" + quote(r.get("erro") or "Não deu certo."), 303)
+    threading.Thread(target=_oficial.coletar, daemon=True).start()
+    return RedirectResponse("/?oficial=ok&conta=" + quote(r.get("username") or ""), 303)
 
 
 @app.post("/api/oficial/coletar")

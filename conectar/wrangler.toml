@@ -1,0 +1,11 @@
+# Cloudflare Worker do "Conectar com o Instagram" do Lumio. Ver worker.js.
+# Publicar: npx wrangler deploy   (na pasta conectar/)
+# A chave secreta do app da Meta NUNCA vai neste arquivo:  npx wrangler secret put META_APP_SECRET
+name = "lumio-conectar"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+META_APP_ID = "29723095277321602"      # público (aparece no próprio link de login da Meta)
+META_CONFIG_ID = "30171213982463334"   # configuração "API do Instagram (login unificado)"

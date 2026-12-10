@@ -49,6 +49,9 @@ DB_PATH = BASE / "ig_scrape_out" / "oficial.sqlite3"
 LOG_PATH = BASE / "logs" / "oficial.log"
 
 API = "https://graph.instagram.com"
+# Apps novos da Meta só têm o "login unificado": o código começa com EAA e a API é a do Facebook,
+# com as mesmas métricas do Instagram. meta_config.json → "api": "facebook" escolhe esta.
+API_FACEBOOK = "https://graph.facebook.com"
 VERSAO = "v27.0"
 BRT = dt.timezone(dt.timedelta(hours=-3))   # Brasília, sem horário de verão desde 2019
 
@@ -67,7 +70,12 @@ METRICAS_MIDIA = {
 METRICAS_CONTA = ["reach", "views", "accounts_engaged", "total_interactions", "likes", "comments",
                   "saves", "shares", "replies", "reposts", "profile_links_taps"]
 # (métrica, quebra) → guardadas como "metrica:VALOR_DA_QUEBRA", ex.: reach:NON_FOLLOWER
-QUEBRAS_CONTA = [("reach", "follow_type"), ("views", "follower_type"), ("follows_and_unfollows", "follow_type")]
+# views: pelo login do Instagram a quebra se chama follower_type; pelo do Facebook, follow_type.
+# As duas dão as mesmas chaves (views:FOLLOWER…); a que a Meta recusar sai da lista sozinha.
+QUEBRAS_CONTA = [("reach", "follow_type"), ("views", "follower_type"), ("views", "follow_type"),
+                 ("follows_and_unfollows", "follow_type")]
+# Só existem em reel que também foi postado no Facebook; nos outros a Meta recusa o pedido inteiro.
+_METRICAS_SO_CRUZADO = ("crossposted_views", "facebook_views")
 
 ERROS_LIMITE = {4, 17, 32, 613, 80002}
 _PERFIL = ("seguidores", "seguindo", "publicacoes")   # medidos na hora da leitura, não são métricas do dia
@@ -118,13 +126,16 @@ def _log(msg: str):
 
 
 # ── HTTP ──────────────────────────────────────────────────────────────────────
-def _get(caminho: str, params: dict | None = None, token: str | None = None, versao=True) -> dict:
-    token = token or _cfg().get("token")
+def _get(caminho: str, params: dict | None = None, token: str | None = None, versao=True,
+         api: str | None = None) -> dict:
+    c = _cfg() if (not token or not api) else {}
+    token = token or c.get("token")
+    raiz = API_FACEBOOK if (api or c.get("api")) == "facebook" else API
     if not token:
         raise TokenInvalido("A conta do Instagram não está ligada.")
     p = dict(params or {})
     p["access_token"] = token
-    url = f"{API}/{VERSAO + '/' if versao else ''}{caminho.lstrip('/')}?{urllib.parse.urlencode(p)}"
+    url = f"{raiz}/{VERSAO + '/' if versao else ''}{caminho.lstrip('/')}?{urllib.parse.urlencode(p)}"
     req = urllib.request.Request(url, headers={"User-Agent": "Lumio/1.0"})
     try:
         with urllib.request.urlopen(req, timeout=40) as r:
@@ -174,28 +185,86 @@ def _db() -> sqlite3.Connection:
 
 
 # ── conectar / status ─────────────────────────────────────────────────────────
-def conectar(token: str) -> dict:
+_CAMPOS_PERFIL = "username,followers_count,follows_count,media_count"
+
+
+def _achar_conta_facebook(token: str, conta_id: str = "") -> dict:
+    """Código do login unificado (EAA): descobre a conta do Instagram que ele lê.
+    Tenta, nesta ordem: o ID informado, o próprio "me" e as Páginas ligadas a contas do Instagram."""
+    tentativas = []
+    if conta_id:
+        tentativas.append(conta_id)
+    try:
+        me = _get("me", {"fields": "id," + _CAMPOS_PERFIL}, token=token, api="facebook")
+        if me.get("username"):
+            return me
+    except TokenInvalido:
+        raise
+    except ErroMeta:
+        pass
+    try:  # login unificado: o "me" é o usuário do sistema; as contas liberadas ficam aqui
+        lib = _get("me/assigned_instagram_accounts", {"fields": "id"}, token=token, api="facebook")
+        tentativas += [a["id"] for a in lib.get("data", []) if a.get("id")]
+    except TokenInvalido:
+        raise
+    except ErroMeta:
+        pass
+    try:
+        pags = _get("me/accounts", {"fields": "instagram_business_account{id}"}, token=token, api="facebook")
+        tentativas += [p["instagram_business_account"]["id"] for p in pags.get("data", [])
+                       if p.get("instagram_business_account")]
+    except TokenInvalido:
+        raise
+    except ErroMeta:
+        pass
+    ultimo = None
+    for i in dict.fromkeys(tentativas):
+        try:
+            return _get(str(i), {"fields": "id," + _CAMPOS_PERFIL}, token=token, api="facebook")
+        except TokenInvalido:
+            raise
+        except ErroMeta as e:
+            ultimo = e
+    raise ErroMeta("Não achei a conta do Instagram desse código. Preencha o ID da conta (o número que "
+                   "aparece embaixo do nome da conta no painel da Meta) e clique em Ligar de novo."
+                   + (f" ({ultimo})" if ultimo else ""))
+
+
+def conectar(token: str, conta_id: str = "", api: str | None = None) -> dict:
     token = (token or "").strip()
+    conta_id = "".join(ch for ch in str(conta_id or "") if ch.isdigit())
     if not token:
         return {"ok": False, "erro": "Cole o código de acesso."}
-    if token.startswith("EAA"):
-        return {"ok": False, "erro": "Esse código é do login pelo Facebook. Use o gerado em "
-                                     "“Configuração da API com login do Instagram” (começa com IG)."}
-    try:
-        me = _get("me", {"fields": "user_id,username,account_type,followers_count,media_count"}, token=token)
-    except ErroMeta as e:
-        return {"ok": False, "erro": str(e)}
+    # O botão Conectar (login unificado) sempre manda api="facebook". Um código colado à mão:
+    # adivinha pelo começo e, se aquele caminho não reconhecer o código, tenta o outro.
+    ordem = [api] if api in ("facebook", "instagram") else (
+        ["facebook", "instagram"] if token.startswith("EAA") else ["instagram", "facebook"])
+    me, erro = None, None
+    for api in ordem:
+        try:
+            if api == "facebook":
+                me = _achar_conta_facebook(token, conta_id)
+            else:
+                me = _get("me", {"fields": "user_id,username,account_type,followers_count,media_count"},
+                          token=token, api="instagram")
+            break
+        except ErroMeta as e:
+            erro = e
+    if me is None:
+        return {"ok": False, "erro": str(erro)}
     c = _cfg()
     c.update({
-        "token": token, "ig_user_id": str(me.get("user_id") or me.get("id") or ""),
+        "token": token, "api": api, "ig_user_id": str(me.get("user_id") or me.get("id") or ""),
         "username": me.get("username"), "account_type": me.get("account_type"),
         "token_salvo_em": _iso(_agora()),
-        # Token gerado no painel da Meta já é o de 60 dias; a data real vem na 1ª renovação.
-        "expira_em": _iso(_agora() + dt.timedelta(days=60)), "token_renovado_em": None,
-        "ultimo_erro": None, "comentarios_sem_permissao": None,
+        # Login do Instagram: o código do painel vale 60 dias e renova sozinho.
+        # Login unificado: o do painel é de usuário do sistema e não vence.
+        "expira_em": _iso(_agora() + dt.timedelta(days=60)) if api == "instagram" else None,
+        "token_renovado_em": None, "ultimo_erro": None, "comentarios_sem_permissao": None,
+        "metricas_ok": {},  # acesso novo pode ter outras permissões: testa todas as métricas de novo
     })
     _salvar_cfg(c)
-    _log(f"conectado como @{me.get('username')} ({me.get('account_type')})")
+    _log(f"conectado como @{me.get('username')} ({me.get('account_type') or api})")
     return {"ok": True, "username": me.get("username"), "account_type": me.get("account_type")}
 
 
@@ -233,6 +302,8 @@ def status() -> dict:
 
 def _renovar_token_se_preciso(c: dict):
     """Renova a cada 7 dias (a Meta exige token com 24 h ou mais). Cada renovação vale 60 dias."""
+    if c.get("api") == "facebook":
+        return  # código do login unificado: não se renova assim (o de usuário do sistema não vence)
     ref = c.get("token_renovado_em") or c.get("token_salvo_em")
     if ref and _agora() - dt.datetime.fromisoformat(ref) < dt.timedelta(days=7):
         return
@@ -295,6 +366,8 @@ def _conta_dia(uid: str, day: dt.date, c: dict) -> dict:
                 raise
             except ErroMeta as e:
                 _log(f"métrica da conta recusada: {m} ({e})")
+                if e.code != 100:  # falta de permissão (#10) não aposenta a métrica: volta quando religar
+                    validas.append(m)
         ok["CONTA"] = validas
 
     for metrica, quebra in QUEBRAS_CONTA:
@@ -342,6 +415,9 @@ def _insights_midia(mid: str, produto: str, c: dict) -> dict:
     except (TokenInvalido, LimiteMeta):
         raise
     except ErroMeta as e:
+        sem_cruzado = [m for m in lista if m not in _METRICAS_SO_CRUZADO]
+        if len(sem_cruzado) < len(lista) and any(m in str(e) for m in _METRICAS_SO_CRUZADO):
+            return _valores_midia(_get(f"{mid}/insights", {"metric": ",".join(sem_cruzado)}))
         # Erro da própria publicação (story com < 5 pessoas, post antigo…) sobe. Métrica recusada
         # (a Meta aposenta métricas de tempos em tempos): testa uma por uma, 1x por tipo e execução.
         if e.code != 100 or "metric" not in str(e).lower() or produto in _retestado:
@@ -582,8 +658,11 @@ def coletar(dias_conta: int = 30, max_midias_antigas: int = 100) -> dict:
     con = _db()
     try:
         _renovar_token_se_preciso(c)
-        me = _get("me", {"fields": "user_id,username,followers_count,follows_count,media_count"})
-        uid = str(me.get("user_id") or c.get("ig_user_id") or "me")
+        if c.get("api") == "facebook":
+            me = _get(str(c.get("ig_user_id")), {"fields": "id," + _CAMPOS_PERFIL})
+        else:
+            me = _get("me", {"fields": "user_id,username,followers_count,follows_count,media_count"})
+        uid = str(me.get("user_id") or me.get("id") or c.get("ig_user_id") or "me")
         c["ig_user_id"], c["username"] = uid, me.get("username") or c.get("username")
         hoje = _agora().date()
         _gravar_conta(con, hoje.isoformat(), {"seguidores": me.get("followers_count"),

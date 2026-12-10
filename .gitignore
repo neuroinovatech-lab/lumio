@@ -53,3 +53,7 @@ instaos/.manifesto_instalado.json
 instaos/.atualizacao_cache.json
 .atualizacao_anterior/
 lumio_atualiza_*/
+
+# Cloudflare (Worker do Conectar): cache local e segredos de desenvolvimento
+conectar/.wrangler/
+conectar/.dev.vars

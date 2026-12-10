@@ -1970,15 +1970,27 @@ svg.i { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-widt
         <div class="settings-title" data-dono-tpl="Instagram oficial (números de dentro da conta {da})">Instagram oficial</div>
         <p class="ia-explica">Lê pela API oficial da Meta o que só a dona da conta enxerga: alcance, quem é ou não seguidor, salvamentos, compartilhamentos, tempo assistido, quantos pularam o reel e quem seguiu depois. É o mesmo caminho do Windsor, mas aqui <b>tudo fica guardado</b>: a Meta só devolve 30 dias da conta e os Stories só nas 24 h em que estão no ar. <span data-dono-tpl="Vale só para a conta {da};">Vale só para a conta do dono;</span> os concorrentes continuam no scraping.</p>
         <div class="ia-status" id="of-status">Verificando…</div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-primary btn-sm" id="of-btn-conectar" onclick="conectarInstagram()">Conectar com o Instagram</button>
+        </div>
+        <p class="ia-explica" style="margin-top:6px;">Abre a tela da Meta: entre no Instagram da conta e autorize. Volta sozinho para cá, já ligado.</p>
+        <details id="of-manual" style="margin-top:8px;"><summary class="dra-link" style="text-transform:none;letter-spacing:0;">Tenho um código de acesso (avançado)</summary>
         <div class="field-row" style="margin-top:12px;">
           <div class="field">
             <label for="of-token">Código de acesso (token) do Instagram</label>
-            <input type="password" id="of-token" autocomplete="off" spellcheck="false" placeholder="Cole aqui o código que começa com IG">
+            <input type="password" id="of-token" autocomplete="off" spellcheck="false" placeholder="Cole aqui o código (começa com IG ou EAA)">
             <div style="font-size:0.72rem;color:var(--dim);margin-top:4px;">Fica só neste computador. Não aparece na tela, nos relatórios nem nos arquivos exportados. Renova sozinho toda semana.</div>
+          </div>
+          <div class="field" style="max-width:220px;">
+            <label for="of-conta-id">ID da conta (só se pedir)</label>
+            <input type="text" id="of-conta-id" inputmode="numeric" autocomplete="off" placeholder="Ex.: 17841400000000000">
           </div>
         </div>
         <div class="btn-row" style="margin-top:10px;">
-          <button class="btn btn-primary btn-sm" onclick="ligarOficial()">Ligar</button>
+          <button class="btn btn-ghost btn-sm" onclick="ligarOficial()">Ligar com o código</button>
+        </div>
+        </details>
+        <div class="btn-row" style="margin-top:10px;">
           <button class="btn btn-ghost btn-sm" id="of-btn-coletar" onclick="coletarOficial()">Ler agora</button>
           <button class="btn btn-ghost btn-sm" id="of-btn-desligar" onclick="desligarOficial()">Desligar</button>
         </div>
@@ -2772,10 +2784,31 @@ async function carregarOficialCfg() {
   clearTimeout(window._ofTimer);
   if (s.rodando) window._ofTimer = setTimeout(carregarOficialCfg, 5000);
 }
+async function conectarInstagram() {
+  let r;
+  try { r = await api("GET", "/api/oficial/conectar-link"); } catch (e) { r = {}; }
+  if (!r.url) { toast("Não consegui abrir o Conectar.", "error"); return; }
+  location.href = r.url;  // vai para a Meta e volta para cá
+}
+// Volta do "Conectar com o Instagram": avisa e abre os números
+(function () {
+  const q = new URLSearchParams(location.search), v = q.get("oficial");
+  if (!v) return;
+  history.replaceState(null, "", location.pathname);
+  window.addEventListener("load", () => setTimeout(() => {
+    if (v === "ok") {
+      toast(`Instagram ligado${q.get("conta") ? " à conta @" + q.get("conta") : ""}. Lendo os números…`, "success");
+      try { showPage("oficial"); } catch (_) {}
+    } else {
+      toast(v, "error");
+      try { showPage("settings"); el("of-sec")?.scrollIntoView({ block: "center" }); } catch (_) {}
+    }
+  }, 600));
+})();
 async function ligarOficial() {
   const inp = el("of-token"), token = inp.value.trim();
   if (!token) { toast("Cole o código de acesso primeiro.", "error"); inp.focus(); return; }
-  const r = await api("POST", "/api/oficial/conectar", null, { token });
+  const r = await api("POST", "/api/oficial/conectar", null, { token, conta_id: (el("of-conta-id")?.value || "").trim() });
   if (r.ok) { inp.value = ""; toast(`Ligado à conta @${r.username}. Lendo os números…`, "success"); }
   else toast(r.erro || "Não deu certo.", "error");
   setTimeout(carregarOficialCfg, 800);
