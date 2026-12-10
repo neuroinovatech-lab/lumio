@@ -1003,6 +1003,9 @@ def _montar(dias: int, fim, M, T):
     if not sem_nada:
         corpo.append(_secao_posts(lista, settled, modo, k_rank, valor_rank, med_mes, faixa_post, COLS_OF, agora, pub, eu))
 
+    # todos os reels guardados pelo oficial (o mês pode estar vazio, a história não)
+    corpo.append(_secao_historico_oficial(of, eu, agora))
+
     # concorrentes
     corpo.append(_secao_concorrentes(comp_linhas, conc, eu, jan, dias))
 
@@ -1173,6 +1176,159 @@ def _secao_posts(lista, settled, modo, k_rank, valor_rank, med_mes, faixa_post, 
             nota += f" {plural(pub['quebrados'], 'reel tinha', 'reels tinham')} dado quebrado (curtidas maiores que visualizações ou interação acima de 25%) e ficou fora das contas."
     partes.append(f'<h3 class="sub-t">Todos os posts do período ({len(lista)})</h3>{tabela}{explica(esc(nota))}')
     return secao("lista", "Posts do mês", "".join(partes))
+
+
+def _secao_historico_oficial(of, eu, agora):
+    """Todos os posts que o Instagram oficial já mediu, separados por formato. Cada post é comparado com o
+    normal DAQUELE formato (carrossel com carrossel, reel com reel): diz quais bombaram e quais não.
+    Responde "o que já funcionou com o meu público", mesmo num mês sem post novo."""
+    if not eu or not of.get("posts"):
+        return ""
+    def v(p, k):
+        x, _ = _valor_oficial(p, k)
+        return x
+    posts = [p for p in of["posts"] if v(p, "views") is not None or v(p, "reach") is not None]
+    if len(posts) < 3:
+        return ""
+    ultimo = max(p["quando"] for p in of["posts"])
+    parado = (agora.date() - ultimo.date()).days
+    resumo = (f"Seu último post foi em {ddmm(ultimo)}/{ultimo:%Y}"
+              + (f", há {plural(parado, 'dia', 'dias')}." if parado > 0 else ", hoje."))
+    if parado > 30:
+        resumo += " Sem post novo, o Instagram só continua mostrando os antigos; as tabelas dizem quais deles merecem uma continuação."
+    grupos = {}
+    for p in posts:
+        grupos.setdefault(p["formato"], []).append(p)
+    ordem = sorted(grupos, key=lambda f: -len(grupos[f]))
+    blocos = "".join(_bloco_formato(f, grupos[f], v) for f in ordem)
+    corpo = (f'<p class="hist-p">{esc(resumo)}</p>'
+             + _formatos_oficial(posts, v)
+             + blocos
+             + explica(esc("Números oficiais da Meta, com tudo o que o Lumio já guardou (não só o mês). Cada post é "
+                           "comparado com a mediana do próprio formato: “bombou” = 1,5 vez o seu normal ou mais; "
+                           "“fraco” = 60% do normal ou menos. Posts de antes de a conta virar profissional não têm "
+                           "números e ficam de fora. Taxa de pulo (só reels): parte de quem pulou nos primeiros "
+                           "segundos; quanto menor, melhor.")))
+    return secao("estrela", "Seus posts pelos números oficiais", corpo,
+                 f"{plural(len(posts), 'post medido', 'posts medidos')} pela Meta, de todos os tempos, "
+                 "separados por formato.")
+
+
+_PLURAL_FMT = {"Reel": "Reels", "Carrossel": "Carrosséis", "Post": "Posts de foto"}
+
+
+def _bloco_formato(formato, lista, v) -> str:
+    reel = formato == "Reel"
+    # régua do formato: alcance (pessoas diferentes) quando existe; no carrossel, "views" conta cada slide
+    chave = "reach" if sum(v(p, "reach") is not None for p in lista) >= len(lista) * .8 else "views"
+    nome_chave = {"reach": "alcance", "views": "visualizações"}[chave]
+    lista = sorted(lista, key=lambda p: v(p, chave) or 0, reverse=True)
+    vals = [x for x in (v(p, chave) for p in lista) if x is not None]
+    med = mediana(vals) if len(vals) >= 3 else None
+    cols = ([("views", "Visualizações", "int"), ("reach", "Alcance", "int"),
+             ("ig_reels_avg_watch_time", "Tempo médio assistido", "seg"), ("reels_skip_rate", "Taxa de pulo", "pct")]
+            if reel else [("reach", "Alcance", "int"), ("views", "Visualizações", "int")])
+    cols += [("saved", "Salvamentos", "int"), ("shares", "Compartilhamentos", "int"),
+             ("follows", "Seguiram depois", "int"), ("profile_visits", "Visitas ao perfil", "int")]
+    cols = [c for c in cols if any(v(p, c[0]) is not None for p in lista)]
+
+    def selo(p):
+        x = v(p, chave)
+        if med is None or not med or x is None:
+            return None, ""
+        r = x / med
+        if r >= 1.5:
+            return r, "bombou"
+        if r <= 0.6:
+            return r, "fraco"
+        return r, ""
+
+    linhas, bombou, fraco = [], [], []
+    for p in lista:
+        q = p["quando"]
+        r, s = selo(p)
+        (bombou if s == "bombou" else fraco if s == "fraco" else []).append(p)
+        etq = (' <span class="tag tag-bom">bombou</span>' if s == "bombou"
+               else ' <span class="tag tag-ruim">fraco</span>' if s == "fraco" else "")
+        cel = "".join(f'<td class="n">{fmt(v(p, k), t)}</td>' for k, _, t in cols)
+        linhas.append(f'<tr><td class="dt">{ddmm(q)}/{q:%y}</td><td class="lg"><a href="{esc(p["link"] or "#")}" '
+                      f'target="_blank" rel="noopener">{esc(p["legenda"] or "(sem legenda)")}</a></td>'
+                      f'<td class="n">{vezes(r) if r is not None else "—"}{etq}</td>{cel}</tr>')
+    cab = "".join(f'<th class="n">{esc(rot)}</th>' for _, rot, _ in cols)
+    tabela = (f'<div class="tw"><table class="t t-posts"><thead><tr><th>Quando</th><th>Post</th>'
+              f'<th class="n">vs. seu normal</th>{cab}</tr></thead><tbody>{"".join(linhas)}</tbody></table></div>')
+
+    frases = []
+    if med is not None:
+        frases.append(f"Seu normal de {_PLURAL_FMT.get(formato, formato).lower()}: {fmt(med)} de {nome_chave} por post.")
+        if bombou:
+            frases.append(f"{plural(len(bombou), 'bombou', 'bombaram')} (1,5 vez o normal ou mais): "
+                          + "; ".join(f"“{_legenda(p['legenda'] or '(sem legenda)', 50)}”" for p in bombou[:3])
+                          + ("…" if len(bombou) > 3 else "") + ".")
+        if fraco:
+            frases.append(f"{plural(len(fraco), 'ficou fraco', 'ficaram fracos')} (60% do normal ou menos).")
+    else:
+        frases.append(f"Menos de 3 {_PLURAL_FMT.get(formato, formato).lower()} medidos: ainda não dá para dizer o que é o seu normal.")
+    if reel and len(lista) >= 3:  # o que separa os reels que renderam dos que não renderam
+        terco = max(1, len(lista) // 3)
+        top, fundo = lista[:terco], lista[-terco:]
+        for k, t in (("reels_skip_rate", "pct"), ("ig_reels_avg_watch_time", "seg")):
+            a = [x for x in (v(p, k) for p in top) if x is not None]
+            b = [x for x in (v(p, k) for p in fundo) if x is not None]
+            if len(a) >= 2 and len(b) >= 2:
+                if k == "reels_skip_rate":
+                    frases.append(f"Nos {len(top)} que mais renderam, {fmt(mediana(a), t)} pularam logo no começo; "
+                                  f"nos {len(fundo)} que menos renderam, {fmt(mediana(b), t)}.")
+                else:
+                    frases.append(f"Tempo médio assistido: {fmt(mediana(a), t)} nos que mais renderam, contra "
+                                  f"{fmt(mediana(b), t)} nos que menos renderam.")
+    return (f'<h3 class="sub-t">{ic("lista")} {esc(_PLURAL_FMT.get(formato, formato))} ({len(lista)})</h3>'
+            f'<p class="hist-p">{esc(" ".join(frases))}</p>{tabela}')
+
+
+def _formatos_oficial(posts, v) -> str:
+    """Reels x Carrosséis x Posts, pela mediana por post de cada número oficial. Diz em que formato apostar.
+    Só entra formato com 3 posts ou mais medidos; com um formato só, não há o que comparar."""
+    MIN = 3
+    grupos = {}
+    for p in posts:
+        grupos.setdefault(p["formato"], []).append(p)
+    grupos = {f: g for f, g in grupos.items() if len(g) >= MIN}
+    if len(grupos) < 2:
+        return ""
+    cols = [("views", "Visualizações"), ("reach", "Alcance"), ("saved", "Salvamentos"),
+            ("shares", "Compartilhamentos"), ("follows", "Seguiram depois")]
+    med = {f: {k: (mediana(x) if len(x := [y for y in (v(p, k) for p in g) if y is not None]) >= MIN else None)
+               for k, _ in cols} for f, g in grupos.items()}
+    cols = [c for c in cols if any(med[f][c[0]] is not None for f in grupos)]
+    ordem = sorted(grupos, key=lambda f: -len(grupos[f]))
+    linhas = []
+    for f in ordem:
+        cel = []
+        for k, _ in cols:
+            vals = [med[g][k] for g in grupos if med[g][k] is not None]
+            x = med[f][k]
+            top = x is not None and len(vals) >= 2 and x == max(vals) and x > 0
+            cel.append(f'<td class="n">{"<strong>" if top else ""}{fmt(x)}{"</strong>" if top else ""}</td>')
+        linhas.append(f'<tr><td class="lg">{esc(f)}<span>{plural(len(grupos[f]), "post medido", "posts medidos")}'
+                      f'</span></td>{"".join(cel)}</tr>')
+    cab = "".join(f'<th class="n">{esc(r)}</th>' for _, r in cols)
+    # uma frase por número em que um formato ganha com folga (pelo menos 1,5x o segundo)
+    frases = []
+    for k, rot in cols:
+        vals = sorted(((med[f][k], f) for f in grupos if med[f][k] is not None), reverse=True)
+        if len(vals) >= 2 and vals[1][0] > 0 and vals[0][0] >= 1.5 * vals[1][0]:
+            frases.append(f"{rot.lower()}: {vals[0][1].lower()} ({fmt(vals[0][0])} por post) contra "
+                          f"{vals[1][1].lower()} ({fmt(vals[1][0])})")
+    txt = ("Onde cada formato ganha com folga, por post: " + "; ".join(frases) + "."
+           if frases else "Nenhum formato ganha com folga (1,5 vez o outro) em nenhum número: a diferença está no assunto, não no formato.")
+    return (f'<h3 class="sub-t">{ic("regua")} Formato por formato</h3><p class="hist-p">{esc(txt)}</p>'
+            f'<div class="tw"><table class="t"><thead><tr><th>Formato</th>{cab}</tr></thead>'
+            f'<tbody>{"".join(linhas)}</tbody></table></div>'
+            + explica(esc("Mediana por post de cada formato (o post do meio, não a média, para um viral não distorcer). "
+                          "Em negrito, o formato que vai melhor em cada número. Salvamentos e compartilhamentos dizem "
+                          "o que o público quer guardar e mandar para alguém; seguiram depois, o que traz seguidor."))
+)
 
 
 def _secao_concorrentes(linhas, conc, eu, jan, dias):
@@ -1562,6 +1718,7 @@ table.t{width:100%;border-collapse:collapse;font-size:.95rem}
 .tag-bom{background:rgba(110,139,107,.2);color:var(--salvia-esc)}
 .tag-ruim{background:rgba(176,68,42,.13);color:var(--erro-esc)}
 .bolinha{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.hist-p{margin:0 0 10px;font-size:15px;line-height:1.55}
 .explica{display:flex;gap:8px;align-items:flex-start;font-size:.93rem;color:var(--tinta-2);margin:10px 0 12px;line-height:1.45}
 .explica svg.i{color:var(--petroleo);margin-top:3px}
 .vazio{display:flex;gap:10px;align-items:flex-start;border:1.5px dashed var(--linha-2);border-radius:12px;padding:14px 16px;color:var(--tinta-2);font-size:.97rem;margin:10px 0}

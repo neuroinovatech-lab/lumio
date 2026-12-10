@@ -223,7 +223,13 @@ def metricas_reels(con) -> tuple[dict, dt.date]:
         no30 = [r for r in rs if (d := _data(r[4])) and ini30 < d <= ultima]
         hooks = [h for (a,) in con.execute("SELECT hook_analysis FROM ig_items WHERE user = ?", (p["user"],))
                  if (h := hook_score(a)) is not None]
+        datas = [d for r in rs if (d := _data(r[4]))]
+        rec = [r for r in rs if (d := _data(r[4])) and ultima - d <= dt.timedelta(days=90)]
         m[p["user"]] = {
+            "ultimo_post": max(datas) if datas else None,
+            "dias_sem_postar": (ultima - max(datas)).days if datas else None,
+            # média só dos reels dos últimos 90 dias: a de todos mistura viral antigo com o que rende hoje
+            "reels_90d": len(rec), "avg_views_90d": sum(r[1] for r in rec) / len(rec) if rec else None,
             "reels": len(rs),
             "avg_views": sum(r[1] for r in rs) / len(rs) if rs else 0.0,
             "eng": sum(eng) / len(eng) if eng else 0.0,
@@ -231,7 +237,22 @@ def metricas_reels(con) -> tuple[dict, dt.date]:
             "hook": sum(hooks) / len(hooks) if hooks else None, "hook_n": len(hooks),
             "freq30": len(no30),
         }
+    # Dono com o Instagram oficial ligado: a data do último post vem de lá (exata, todos os posts datados)
+    eu = PERFIS[0]["user"]
+    of = numeros_oficiais(eu)
+    ult = of.get("_ultimo_post") if of else None
+    if ult and (not m[eu]["ultimo_post"] or ult > m[eu]["ultimo_post"]):
+        m[eu]["ultimo_post"], m[eu]["dias_sem_postar"] = ult, (ultima - ult).days
     return m, ultima
+
+
+def _situacao(x: dict) -> tuple[str, str] | None:
+    """(classe, texto) do aviso do cartão: perfil sem leitura ou parado há mais de 60 dias."""
+    if not x["reels"]:
+        return "red", "Nunca lido: sem reels coletados"
+    if x["dias_sem_postar"] is not None and x["dias_sem_postar"] > 60:
+        return "red", f"Parado: último reel em {x['ultimo_post']:%d/%m/%Y}"
+    return None
 
 
 def crescimento(hoje: dt.date) -> dict:
@@ -312,7 +333,16 @@ def _fatos(m, g, n, ultima, semana) -> dict:
         u = p["user"]
         d = {"nome": p["nome"], "reels_coletados": m[u]["reels"], "media_views_por_reel": round(m[u]["avg_views"]),
              "eng_rate_pct": round(m[u]["eng"], 2), "hook_medio_0a10": None if m[u]["hook"] is None else round(m[u]["hook"], 1),
-             "reels_publicados_30d": m[u]["freq30"], "nota_final_0a10": round(n["final"][u], 1)}
+             "reels_publicados_30d": m[u]["freq30"], "nota_final_0a10": round(n["final"][u], 1),
+             "ultimo_reel_publicado": m[u]["ultimo_post"].strftime("%d/%m/%Y") if m[u]["ultimo_post"] else None,
+             "dias_sem_postar": m[u]["dias_sem_postar"],
+             "reels_ultimos_90d": m[u]["reels_90d"],
+             "media_views_reels_ultimos_90d": None if m[u]["avg_views_90d"] is None else round(m[u]["avg_views_90d"])}
+        if not m[u]["reels"]:
+            d["situacao"] = "nunca lido: sem nenhum reel coletado, não dá para comparar"
+        elif (m[u]["dias_sem_postar"] or 0) > 60:
+            d["situacao"] = (f"parado: não publica reel desde {d['ultimo_reel_publicado']} "
+                             f"({m[u]['dias_sem_postar']} dias); a média de views vem de reels antigos")
         if g.get("ok"):
             d.update(seguidores=g["por"][u]["seguidores"], ganho_seguidores_janela=g["por"][u]["ganho"],
                      crescimento_pct_janela=round(g["por"][u]["pct"], 2))
@@ -326,8 +356,71 @@ def _fatos(m, g, n, ultima, semana) -> dict:
                 f"A leitura diária de seguidores está funcionando de novo (última: {ddmm(g['ultima_leitura'])}). "
                 f"Houve um buraco sem leitura antes disso e nada foi estimado. A janela de 30 dias medidos volta "
                 f"sozinha por volta de {ddmm(volta)}. Não há nada para {_quem_conserta()} consertar.")
+    of = numeros_oficiais(PERFIS[0]["user"])
+    if of:
+        ult = of.pop("_ultimo_post", None)
+        d0 = f["perfis"][PERFIS[0]["user"]]
+        if ult and (not m[PERFIS[0]["user"]]["ultimo_post"] or ult > m[PERFIS[0]["user"]]["ultimo_post"]):
+            # a data do oficial é exata; a leitura pública só data parte dos reels
+            d0["ultimo_reel_publicado"] = ult.strftime("%d/%m/%Y")
+            d0["dias_sem_postar"] = (ultima - ult).days
+            if d0["dias_sem_postar"] > 60:
+                d0["situacao"] = f"parado: não publica desde {d0['ultimo_reel_publicado']} ({d0['dias_sem_postar']} dias)"
+            else:
+                d0.pop("situacao", None)
+        f["numeros_oficiais_do_dono"] = of
     f.update(semana)
     return f
+
+
+def numeros_oficiais(user: str) -> dict | None:
+    """Números que só o dono enxerga (Instagram oficial ligado): 30 dias da conta + o que separa os reels
+    que renderam dos que não renderam. Nada daqui existe para os concorrentes."""
+    try:
+        import meta_oficial as M
+        st = M.status()
+        if not st.get("conectado") or (st.get("username") or "").lower() != user.lower():
+            return None
+        con = sqlite3.connect(f"file:{M.DB_PATH}?mode=ro", uri=True)
+    except Exception:
+        return None
+    try:
+        ini = (dt.date.today() - dt.timedelta(days=30)).isoformat()
+        soma = dict(con.execute("SELECT metrica, SUM(valor) FROM conta_dia WHERE day >= ? GROUP BY metrica",
+                                (ini,)).fetchall())
+        reels = []
+        for mid, ts, leg in con.execute("SELECT id, timestamp, legenda FROM midia WHERE produto='REELS'"):
+            mm = dict(con.execute("SELECT metrica, valor FROM midia_metrica WHERE id=?", (mid,)).fetchall())
+            if mm.get("views") is not None:
+                reels.append((mm, ts, (leg or "").split(chr(10))[0][:70]))
+    finally:
+        con.close()
+    out = {"fonte": "API oficial da Meta (só existe para o dono)"}
+    datas = [a for r in reels if (a := _data(r[1]))]
+    if datas:
+        out["_ultimo_post"] = max(datas)
+    if soma.get("views") is not None:
+        v, nf = soma.get("views") or 0, soma.get("views:NON_FOLLOWER")
+        out["conta_30d"] = {"visualizacoes": round(v), "alcance": round(soma.get("reach") or 0),
+                            "interacoes": round(soma.get("total_interactions") or 0),
+                            "pct_views_de_quem_nao_segue": round(nf / v * 100, 1) if nf is not None and v else None,
+                            "seguiu": round(soma.get("follows_and_unfollows:FOLLOWER") or 0),
+                            "deixou_de_seguir": round(soma.get("follows_and_unfollows:NON_FOLLOWER") or 0)}
+    if len(reels) >= 3:
+        reels.sort(key=lambda r: r[0]["views"], reverse=True)
+        t = max(1, len(reels) // 3)
+        def med(lst, k, f=1):
+            vals = sorted(x[0][k] * f for x in lst if x[0].get(k) is not None)
+            return round(vals[len(vals) // 2], 1) if vals else None
+        pulo = lambda lst: med(lst, "reels_skip_rate") if all((x[0].get("reels_skip_rate") or 0) > 1 for x in lst)             else med(lst, "reels_skip_rate", 100)
+        out["reels_medidos"] = len(reels)
+        out["melhores_reels"] = [{"legenda": l, "views": round(mm["views"]),
+                                  "tempo_medio_assistido_s": round((mm.get("ig_reels_avg_watch_time") or 0) / 1000, 1),
+                                  "taxa_de_pulo_pct": mm.get("reels_skip_rate")} for mm, _, l in reels[:3]]
+        out["taxa_de_pulo_mediana_pct"] = {"terco_que_mais_rendeu": pulo(reels[:t]), "terco_que_menos_rendeu": pulo(reels[-t:])}
+        out["tempo_assistido_mediano_s"] = {"terco_que_mais_rendeu": med(reels[:t], "ig_reels_avg_watch_time", .001),
+                                            "terco_que_menos_rendeu": med(reels[-t:], "ig_reels_avg_watch_time", .001)}
+    return out if len([k for k in out if not k.startswith("_")]) > 1 else None
 
 
 def textos_claude(fatos: dict) -> dict | None:
@@ -353,7 +446,11 @@ def textos_claude(fatos: dict) -> dict | None:
   Atacar primeiro a pior nota. Nada de "pauta" nem lista de posts nova.
   Cite título de reel ou vídeo sempre entre aspas curvas (“ ”). Datas sempre como dd/mm.
   Não peça para {ela} mexer em coleta, sistema ou dados: isso não é tarefa de quem cria o conteúdo.
-- Use vírgula decimal (3,9%), "k" para milhar de views (58,4k). Pode usar <strong> para destacar; nenhuma outra tag."""
+- Use vírgula decimal (3,9%), "k" para milhar de views (58,4k). Pode usar <strong> para destacar; nenhuma outra tag.
+- Perfil com "situacao" parado ou nunca lido: diga isso num insight e NÃO o use como modelo do que funciona hoje.
+  Para comparar alcance, prefira media_views_reels_ultimos_90d (a média geral mistura viral antigo).
+- Se houver numeros_oficiais_do_dono: use-os em pelo menos um insight (retenção e taxa de pulo dizem por que um
+  reel segurou a pessoa) e deixe claro que esses números só existem para o próprio perfil."""
     # Abertura e regras escritas para o dono (dono/textos/NICHO_PROMPT_*.txt), palavra por palavra; sem elas, as neutras.
     prompt = f"""{dono.texto("NICHO_PROMPT_ABERTURA", abertura).rstrip()}
 
@@ -541,6 +638,14 @@ def montar(saida: Path, strategy_path: str | None = None, semana_ini: str | None
         pdia = (f'<div class="stat-val {"green" if gp[u]["dia"] >= 0 else "red"}">{sinal(gp[u]["dia"])}/dia</div>'
                 if gp else '<div class="stat-val">sem dado</div>')
         cor = p["cor"]
+        sit = _situacao(x)
+        if sit:
+            aviso = f'<div class="stat-label" style="margin-top:10px;color:var(--{sit[0]})">{sit[1]}</div>'
+        elif x["ultimo_post"]:
+            v90 = f' &middot; {k(x["avg_views_90d"])} views/reel em 90 dias' if x["avg_views_90d"] is not None else ""
+            aviso = f'<div class="stat-label" style="margin-top:10px">Último reel {x["ultimo_post"]:%d/%m}{v90}</div>'
+        else:
+            aviso = ""
         cards.append(f'''
       <div class="profile-card{" featured" if u == eu else ""}">
         <div class="profile-handle" style="color:var(--{cor})">@{u}</div>
@@ -554,6 +659,7 @@ def montar(saida: Path, strategy_path: str | None = None, semana_ini: str | None
           <div><div class="stat-label">Hook Score</div><div class="stat-val">{dec(x["hook"]) + "/10" if x["hook"] is not None else "sem dado"}</div></div>
           <div><div class="stat-label">Media/dia</div>{pdia}</div>
         </div>
+        {aviso}
       </div>''')
     hooks_n = ", ".join(f'{m[p["user"]]["hook_n"]} {_da(p)}' for p in PERFIS)
     b.append(f'''
