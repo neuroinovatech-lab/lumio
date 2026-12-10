@@ -1,0 +1,17 @@
+# Lumio: só o que o código usa (o env openvoice_gpu2 do Windows tem torch e muito mais).
+# Instalado pelo mac/Instalar Lumio.command num ambiente próprio (.venv).
+fastapi==0.135.2
+uvicorn[standard]==0.42.0
+websockets>=13          # a rotina acompanha a "semana completa" pelo WebSocket
+python-multipart==0.0.22
+selenium==4.39.0        # acha o Chrome e baixa o chromedriver sozinho (Selenium Manager)
+requests>=2.32
+google-genai==1.59.0    # Gemini: vídeo e reserva quando o Claude falha
+yt-dlp>=2026.8.19       # o Instagram muda: manter atualizado
+pandas>=2.2,<3
+openpyxl>=3.1
+pillow>=11
+bcrypt>=4.2
+psutil>=6
+beautifulsoup4>=4.12
+faster-whisper==1.2.1   # transcrição local; no Mac roda na CPU (sem CUDA)

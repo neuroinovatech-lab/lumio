@@ -1,0 +1,17 @@
+{
+  "geminiKey": "",
+  "chromedriver": "",
+  "profileDir": "chrome_profile_instagram",
+  "outDir": "ig_scrape_out",
+  "myUser": "",
+  "clientDriveFolder": "",
+  "strContext": "",
+  "limitCards": 40,
+  "top": 5,
+  "days": 14,
+  "limit": 40,
+  "scroll": 40,
+  "maxDur": 600,
+  "useGemini": false,
+  "downloadVid": false
+}

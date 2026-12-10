@@ -1,0 +1,81 @@
+{
+ "estilo": "respostas",
+ "serie": "[7 caracteres]",
+ "slides": [
+  {
+   "tipo": "capa",
+   "titulo": "[17 caracteres]",
+   "subtitulo": "[37 caracteres]",
+   "destaque": "[15 caracteres]"
+  },
+  {
+   "numero": "01",
+   "rotulo": "[7 caracteres]",
+   "pergunta": "[46 caracteres]",
+   "blocos": [
+    {
+     "t": "destaque",
+     "txt": "[64 caracteres]"
+    },
+    {
+     "t": "par",
+     "txt": "[79 caracteres]"
+    }
+   ]
+  },
+  {
+   "numero": "01",
+   "rotulo": "[22 caracteres]",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[45 caracteres]"
+    },
+    {
+     "t": "par",
+     "txt": "[87 caracteres]"
+    },
+    {
+     "t": "faixa",
+     "txt": "[69 caracteres]"
+    }
+   ]
+  },
+  {
+   "numero": "02",
+   "rotulo": "[16 caracteres]",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[17 caracteres]"
+    },
+    {
+     "t": "lista",
+     "itens": [
+      "[44 caracteres]",
+      "[54 caracteres]",
+      "[32 caracteres]"
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "fechamento",
+   "rotulo": "[18 caracteres]",
+   "blocos": [
+    {
+     "t": "par",
+     "txt": "[38 caracteres]"
+    },
+    {
+     "t": "titulo",
+     "txt": "[58 caracteres]"
+    },
+    {
+     "t": "par",
+     "txt": "[51 caracteres]"
+    }
+   ]
+  }
+ ]
+}

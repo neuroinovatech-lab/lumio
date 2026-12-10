@@ -1,0 +1,55 @@
+# ── Segredos: NUNCA no git (cada máquina tem os seus; ver os *.example.*) ──
+instaos/lumio_settings.json
+instaos/ia_config.json
+instaos/meta_config.json
+instaos/atualizacao_config.json
+# pasta do dono (nome, @, fotos, textos dos prompts): pessoal, nunca no repositório público
+instaos/dono/
+instaos/.service_token
+instaos/.admin_senha
+instaos/saved_users.json
+instaos/cookie*.txt
+**/*cookies*
+tools/cliproxy/config.yaml
+.cli-proxy-api/
+**/claude-*.json
+*.pem
+*.key
+.env
+.env.*
+
+# ── Dados, vídeos, exports, bancos (no Windows dele: ~3,9 GB) ──
+instaos/ig_scrape_out/
+instaos/backup/
+instaos/logs/
+instaos/scheduled_tasks/logs/
+instaos/scheduled_tasks/rotina.json
+instaos/chrome_profile*/
+instaos/insights_sessoes/
+instaos/carousel_output/
+instaos/pacote_semanal_demo.html
+*.sqlite3
+*.sqlite3-*
+*.db
+
+# ── Binários baixados pelo instalador ──
+tools/cliproxy/cli-proxy-api
+tools/cliproxy/cli-proxy-api.exe
+tools/cliproxy/*.tar.gz
+tools/cliproxy/*.zip
+
+# ── Ambiente Python e lixo de sistema ──
+.venv/
+__pycache__/
+*.pyc
+*.bak
+*.log
+.DS_Store
+Thumbs.db
+
+# ── Estado local da atualização (cada máquina tem o seu) ──
+instaos/.versao_instalada
+instaos/.manifesto_instalado.json
+instaos/.atualizacao_cache.json
+.atualizacao_anterior/
+lumio_atualiza_*/

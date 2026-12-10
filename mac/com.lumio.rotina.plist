@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Rotina diária do Lumio às 05:30 (o que roda em cada dia: instaos/scheduled_tasks/rotina.json).
+     Se o Mac estiver dormindo às 05:30, o launchd roda quando ele acordar.
+     O caffeinate segura o Mac acordado enquanto a rotina trabalha.
+     Modelo: o "Instalar Lumio.command" troca os __MARCADORES__ e copia para ~/Library/LaunchAgents. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lumio.rotina</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/caffeinate</string>
+    <string>-ims</string>
+    <string>__PY__</string>
+    <string>-u</string>
+    <string>rotina_diaria.py</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>__LUMIO__/instaos/scheduled_tasks</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>__BREW_BIN__:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>LUMIO_HOST</key>
+    <string>127.0.0.1</string>
+    <key>LUMIO_PORT</key>
+    <string>__PORTA__</string>
+    <key>PYTHONIOENCODING</key>
+    <string>utf-8</string>
+    <key>PYTHONUTF8</key>
+    <string>1</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>5</integer>
+    <key>Minute</key>
+    <integer>30</integer>
+  </dict>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>StandardOutPath</key>
+  <string>__LOGS__/rotina.log</string>
+  <key>StandardErrorPath</key>
+  <string>__LOGS__/rotina.log</string>
+</dict>
+</plist>

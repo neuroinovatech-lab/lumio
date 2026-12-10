@@ -1,0 +1,8 @@
+#!/bin/sh
+# Barra o commit se houver segredo nos arquivos (chave do Gemini, token, senha, settings).
+# Ligado com: git config core.hooksPath ferramentas/hooks
+for PY in python3 python py; do
+  "$PY" -c "import sys" >/dev/null 2>&1 && exec "$PY" ferramentas/varrer_segredos.py
+done
+echo "pre-commit: não achei o Python para varrer segredos; commit barrado." >&2
+exit 1

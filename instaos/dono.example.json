@@ -1,0 +1,35 @@
+{
+  "arroba": "seu.usuario",
+  "nome": "Seu Nome",
+  "nome_curto": "",
+  "chamada": "",
+  "genero": "",
+  "exemplo_tema": "",
+  "nome_assinatura": "",
+  "estudio": "",
+  "profissao": "o que você faz, numa frase",
+  "nunca_chamar_de": "",
+  "registro": "",
+  "nicho": "o assunto do seu perfil",
+  "publico": "quem te segue",
+  "servico": "o que você oferece",
+  "frase_assinatura": "",
+  "prefixo_arquivos": "",
+  "cor": "#8E1F1F",
+  "concorrentes": [
+    {
+      "user": "perfil.de.referencia",
+      "nome": "Nome",
+      "desc": "o que faz",
+      "papel": "referência",
+      "cor": "#2E6B7A"
+    },
+    {
+      "user": "perfil.concorrente",
+      "nome": "Nome",
+      "desc": "o que faz",
+      "papel": "concorrente",
+      "cor": "#C96024"
+    }
+  ]
+}

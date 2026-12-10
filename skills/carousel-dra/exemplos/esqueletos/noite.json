@@ -1,0 +1,88 @@
+{
+ "estilo": "noite",
+ "slides": [
+  {
+   "tipo": "capa",
+   "rotulo": "[15 caracteres]",
+   "titulo": "[9 caracteres]\n[14 caracteres]\n[19 caracteres] com **destaque**",
+   "subtitulo": "[46 caracteres]",
+   "botao": "[24 caracteres]"
+  },
+  {
+   "numero": "1",
+   "rotulo": "[7 caracteres]",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[13 caracteres]\n[28 caracteres] com **destaque**"
+    },
+    {
+     "t": "par",
+     "txt": "[94 caracteres] com **destaque**"
+    },
+    {
+     "t": "caixa",
+     "txt": "[38 caracteres]"
+    }
+   ]
+  },
+  {
+   "numero": "2",
+   "rotulo": "[10 caracteres]",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[9 caracteres]\n[14 caracteres] com **destaque**"
+    },
+    {
+     "t": "lista",
+     "itens": [
+      "[48 caracteres]",
+      "[40 caracteres]",
+      "[34 caracteres]"
+     ]
+    }
+   ]
+  },
+  {
+   "numero": "3",
+   "rotulo": "[9 caracteres]",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[23 caracteres]\n[16 caracteres] com **destaque**"
+    },
+    {
+     "t": "cards",
+     "itens": [
+      {
+       "titulo": "[7 caracteres]",
+       "txt": "[45 caracteres]"
+      },
+      {
+       "titulo": "[4 caracteres]",
+       "txt": "[35 caracteres]"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rotulo": "[5 caracteres]",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[15 caracteres]\n[13 caracteres] com **destaque**"
+    },
+    {
+     "t": "par",
+     "txt": "[70 caracteres]"
+    },
+    {
+     "t": "caixa",
+     "txt": "[35 caracteres]"
+    }
+   ]
+  }
+ ]
+}

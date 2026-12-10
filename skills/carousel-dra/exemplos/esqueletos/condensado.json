@@ -1,0 +1,88 @@
+{
+ "estilo": "condensado",
+ "slides": [
+  {
+   "tipo": "capa",
+   "titulo": "[7 caracteres]\n[10 caracteres]",
+   "subtitulo": "[30 caracteres]\n[22 caracteres]"
+  },
+  {
+   "numero": "02",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[13 caracteres]\n[15 caracteres]"
+    },
+    {
+     "t": "par",
+     "txt": "[105 caracteres] com **destaque**"
+    },
+    {
+     "t": "par",
+     "txt": "[101 caracteres] com **destaque**"
+    }
+   ]
+  },
+  {
+   "numero": "03",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[17 caracteres]\n[23 caracteres]"
+    },
+    {
+     "t": "lista",
+     "itens": [
+      {
+       "titulo": "[22 caracteres]",
+       "txt": "[27 caracteres]"
+      },
+      {
+       "titulo": "[19 caracteres]",
+       "txt": "[23 caracteres]"
+      },
+      {
+       "titulo": "[31 caracteres]",
+       "txt": "[21 caracteres]"
+      }
+     ]
+    },
+    {
+     "t": "faixa",
+     "txt": "[21 caracteres]"
+    }
+   ]
+  },
+  {
+   "numero": "04",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[17 caracteres]\n[23 caracteres]"
+    },
+    {
+     "t": "cards",
+     "itens": [
+      {
+       "titulo": "[6 caracteres]",
+       "txt": "[36 caracteres]"
+      },
+      {
+       "titulo": "[8 caracteres]",
+       "txt": "[46 caracteres]"
+      },
+      {
+       "titulo": "[8 caracteres]",
+       "txt": "[44 caracteres]"
+      }
+     ]
+    },
+    {
+     "t": "caixa",
+     "titulo": "[15 caracteres]",
+     "txt": "[53 caracteres]"
+    }
+   ]
+  }
+ ]
+}

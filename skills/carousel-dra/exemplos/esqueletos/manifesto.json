@@ -1,0 +1,78 @@
+{
+ "estilo": "manifesto",
+ "slides": [
+  {
+   "tipo": "capa",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[9 caracteres]\n[13 caracteres]\n[21 caracteres] com **destaque**"
+    }
+   ]
+  },
+  {
+   "blocos": [
+    {
+     "t": "frases",
+     "itens": [
+      "[22 caracteres]",
+      "[32 caracteres]",
+      "[33 caracteres] com **destaque**"
+     ]
+    }
+   ]
+  },
+  {
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[16 caracteres]\n[18 caracteres]\n[11 caracteres] com **destaque**"
+    },
+    {
+     "t": "par",
+     "txt": "[47 caracteres]"
+    }
+   ]
+  },
+  {
+   "blocos": [
+    {
+     "t": "frases",
+     "itens": [
+      "[37 caracteres]",
+      "[36 caracteres]",
+      "[34 caracteres] com **destaque**"
+     ]
+    }
+   ]
+  },
+  {
+   "blocos": [
+    {
+     "t": "frases",
+     "itens": [
+      "[27 caracteres]",
+      "[37 caracteres]",
+      "[43 caracteres] com **destaque**"
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "fechamento",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[15 caracteres]"
+    },
+    {
+     "t": "linha"
+    },
+    {
+     "t": "titulo",
+     "txt": "[19 caracteres]\n[28 caracteres]\n[20 caracteres] com **destaque**"
+    }
+   ]
+  }
+ ]
+}

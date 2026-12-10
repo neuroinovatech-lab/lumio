@@ -1,0 +1,102 @@
+{
+ "estilo": "editorial",
+ "serie": "[22 caracteres]",
+ "slides": [
+  {
+   "tipo": "capa",
+   "rotulo": "[15 caracteres]",
+   "kicker": "[32 caracteres]",
+   "titulo": "[23 caracteres]",
+   "titulo_grande": "[8 caracteres]",
+   "subtitulo": "[77 caracteres]"
+  },
+  {
+   "rotulo": "[7 caracteres]",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[21 caracteres]\n[13 caracteres]"
+    },
+    {
+     "t": "par",
+     "txt": "[103 caracteres]"
+    },
+    {
+     "t": "linha"
+    },
+    {
+     "t": "subtitulo",
+     "txt": "[58 caracteres] com **destaque**"
+    }
+   ]
+  },
+  {
+   "rotulo": "[6 caracteres]",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[25 caracteres]"
+    },
+    {
+     "t": "lista",
+     "itens": [
+      "[43 caracteres]",
+      "[38 caracteres]",
+      "[36 caracteres]",
+      "[36 caracteres]"
+     ]
+    },
+    {
+     "t": "faixa",
+     "txt": "[15 caracteres]"
+    }
+   ]
+  },
+  {
+   "rotulo": "[20 caracteres]",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[21 caracteres]"
+    }
+   ]
+  },
+  {
+   "rotulo": "[9 caracteres]",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[14 caracteres]"
+    },
+    {
+     "t": "par",
+     "txt": "[118 caracteres] com **destaque**"
+    },
+    {
+     "t": "linha"
+    },
+    {
+     "t": "subtitulo",
+     "txt": "[54 caracteres]"
+    }
+   ]
+  },
+  {
+   "tipo": "fechamento",
+   "rotulo": "[9 caracteres]",
+   "blocos": [
+    {
+     "t": "par",
+     "txt": "[63 caracteres]"
+    },
+    {
+     "t": "linha"
+    },
+    {
+     "t": "titulo",
+     "txt": "[7 caracteres]\n[27 caracteres]\n[24 caracteres]"
+    }
+   ]
+  }
+ ]
+}

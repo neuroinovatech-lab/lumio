@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Mantém o Lumio ligado em http://localhost:__PORTA__ enquanto a pessoa estiver logada no Mac.
+     Modelo: o "Instalar Lumio.command" troca os __MARCADORES__ e copia para ~/Library/LaunchAgents. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lumio.servidor</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__PY__</string>
+    <string>-u</string>
+    <string>server.py</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>__LUMIO__/instaos</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <!-- o launchd começa com PATH mínimo: sem isto o ffmpeg do Homebrew não é achado -->
+    <key>PATH</key>
+    <string>__BREW_BIN__:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <!-- só o próprio Mac abre o Lumio (ele não tem login); trocar por 0.0.0.0 abre para a rede -->
+    <key>LUMIO_HOST</key>
+    <string>127.0.0.1</string>
+    <key>LUMIO_PORT</key>
+    <string>__PORTA__</string>
+    <key>PYTHONIOENCODING</key>
+    <string>utf-8</string>
+    <key>PYTHONUTF8</key>
+    <string>1</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+  <key>ProcessType</key>
+  <string>Interactive</string>
+  <key>StandardOutPath</key>
+  <string>__LOGS__/servidor.log</string>
+  <key>StandardErrorPath</key>
+  <string>__LOGS__/servidor.log</string>
+</dict>
+</plist>

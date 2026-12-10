@@ -1,0 +1,448 @@
+<!-- ═══ Editor de carrossel dentro do Pacote (gerado pelo Lumio) ═══
+     Cada carrossel ganha "Editar" e "Baixar PNGs". "Salvar cópia" baixa este mesmo arquivo com as mudanças.
+     Bibliotecas embutidas: GrapesJS (BSD-3), html-to-image (MIT), JSZip (MIT). Funciona sem o Lumio. -->
+<style>/*__GJS_CSS__*/</style>
+<style>
+#edc { --e-papel: #EFE6CC; --e-papel-2: #F7F0DD; --e-papel-3: #E5D7B7; --e-tinta: #1B1B1B; --e-med: #5E564A;
+       --e-vinho: #8E1F1F; --e-borda: #D6C7A4;
+       position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; background: var(--e-papel);
+       color: var(--e-tinta); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#edc[hidden], #edc [hidden] { display: none !important; }
+#edc * { box-sizing: border-box; }
+#edc .e-cab { position: relative; display: flex; align-items: center; gap: 14px; padding: 12px 20px 10px; background: var(--e-papel-2);
+              border-bottom: 1px solid var(--e-borda); flex-wrap: wrap; }
+#edc .e-cab::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+              background: linear-gradient(90deg,#E0A017,#F0BD47,#C96024,#B0442A,#6E8B6B,#2E6B7A); }
+#edc .e-tit { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+#edc .e-mini { font-size: 11px; letter-spacing: .8px; text-transform: uppercase; color: var(--e-med); font-weight: 600; }
+#edc .e-h { margin: 0; font: 600 18px/1.25 Fraunces, Georgia, serif; color: var(--e-vinho); white-space: nowrap;
+            overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; }
+#edc .e-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+#edc button { font: inherit; font-weight: 600; margin: 0; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--e-borda);
+              background: #fff; color: var(--e-tinta); cursor: pointer; line-height: 1.2; }
+#edc button:hover:not(:disabled) { border-color: var(--e-vinho); color: var(--e-vinho); }
+#edc button:focus-visible { outline: 2px solid var(--e-vinho); outline-offset: 2px; }
+#edc button:disabled { opacity: .45; cursor: default; }
+#edc button.e-prim { background: var(--e-vinho); border-color: var(--e-vinho); color: #fff; }
+#edc button.e-prim:hover:not(:disabled) { background: #741818; color: #fff; }
+#edc .e-ferr { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 20px;
+               border-bottom: 1px solid var(--e-borda); background: var(--e-papel-2); }
+#edc .e-ferr button { padding: 5px 10px; font-size: 13px; }
+#edc .e-dica { margin-left: auto; font-size: 12px; color: var(--e-med); }
+#edc .e-corpo { flex: 1; display: grid; grid-template-columns: 196px 1fr 320px; min-height: 0; }
+#edc .e-lista { overflow-y: auto; overflow-x: hidden; padding: 12px 0 40px; border-right: 1px solid var(--e-borda);
+                background: var(--e-papel-2); display: flex; flex-direction: column; gap: 12px; align-items: center; }
+#edc .e-item { width: 150px; }
+#edc .e-thumb { position: relative; display: block; width: 150px; height: 188px; padding: 0; overflow: hidden; border-radius: 6px;
+                border: 2px solid transparent; background: #fff; }
+#edc .e-thumb[aria-current="true"] { border-color: var(--e-vinho); }
+#edc .e-thumb iframe { position: absolute; left: 0; top: 0; width: 1080px; height: 1350px; border: 0;
+                       transform: scale(.1352); transform-origin: 0 0; pointer-events: none; }
+#edc .e-thumb .n { position: absolute; left: 4px; top: 4px; background: rgba(27,27,27,.75); color: #fff; font-size: 11px;
+                   border-radius: 4px; padding: 1px 6px; }
+#edc .e-sacoes { display: flex; gap: 3px; margin-top: 4px; justify-content: space-between; }
+#edc .e-sacoes button { padding: 2px 0; font-size: 11px; font-weight: 500; flex: 1; }
+#edc .e-palco { position: relative; min-width: 0; min-height: 0; background: var(--e-papel-3); }
+#edc .e-canvas { position: absolute; inset: 0; }
+#edc .e-lado { overflow-y: auto; border-left: 1px solid var(--e-borda); background: var(--e-papel-2); padding: 12px 12px 40px; }
+#edc .e-lado h3 { font: 600 11px/1.3 system-ui, sans-serif; text-transform: uppercase; letter-spacing: 1px; color: var(--e-med); margin: 4px 0 8px; }
+#edc .e-vazio { font-size: 13px; color: var(--e-med); padding: 4px 2px 10px; }
+#edc .gjs-cv-canvas { background: var(--e-papel-3); width: 100%; height: 100%; top: 0; }
+#edc .gjs-one-bg { background-color: var(--e-papel-2) !important; }
+#edc .gjs-two-color { color: var(--e-tinta) !important; }
+#edc .gjs-three-bg { background-color: var(--e-vinho) !important; color: #fff !important; }
+#edc .gjs-four-color, #edc .gjs-four-color-h:hover { color: var(--e-vinho) !important; }
+#edc .gjs-sm-sector-title, #edc .gjs-layer-title { background: var(--e-papel-3) !important; border-color: var(--e-borda) !important; }
+#edc .gjs-field { background: #fff !important; border: 1px solid var(--e-borda); color: var(--e-tinta); }
+#edc .gjs-field input, #edc .gjs-field select { padding: 4px 6px; }
+.gjs-mdl-container { z-index: 1000 !important; }
+.gjs-mdl-dialog { background: #F7F0DD !important; color: #1B1B1B !important; }
+.gjs-am-file-uploader > form { background: #fff !important; }
+#edc-aviso { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #1B1B1B; color: #EFE6CC;
+             padding: 10px 18px; border-radius: 10px; font: 600 14px/1.4 system-ui, sans-serif; z-index: 2000; max-width: 80vw; }
+#edc-aviso:empty { display: none; }
+/* botões no próprio pacote */
+.edc-barra { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 4px 0 14px; }
+.edc-barra button { font: 600 15px/1.2 system-ui, sans-serif; padding: 9px 16px; border-radius: 8px; cursor: pointer;
+                    border: 1px solid #8E1F1F; background: #fff; color: #8E1F1F; }
+.edc-barra button.edc-prim { background: #8E1F1F; color: #fff; }
+.edc-barra button:hover:not(:disabled) { filter: brightness(.94); }
+.edc-barra button:disabled { opacity: .5; cursor: default; }
+.edc-barra button:focus-visible { outline: 3px solid #8E1F1F; outline-offset: 2px; }
+.edc-barra .edc-status { font-size: 14px; color: #5E564A; }
+.edc-salvar-fixo { position: fixed; right: 22px; bottom: 22px; z-index: 800; font: 600 15px/1.2 system-ui, sans-serif;
+                   padding: 12px 18px; border-radius: 10px; border: 0; background: #8E1F1F; color: #fff; cursor: pointer;
+                   box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+@media (max-width: 1000px) { #edc .e-corpo { grid-template-columns: 180px 1fr; } #edc .e-lado { display: none; } }
+</style>
+
+<div id="edc" hidden role="dialog" aria-modal="true" aria-labelledby="edc-h">
+  <header class="e-cab">
+    <div class="e-tit">
+      <span class="e-mini" id="edc-mini">Editando carrossel</span>
+      <h2 class="e-h" id="edc-h"></h2>
+    </div>
+    <div class="e-acoes">
+      <button type="button" id="edc-b-slide" title="Baixa só o slide aberto, em PNG 1080×1350">Baixar este slide</button>
+      <button type="button" id="edc-b-png" title="Baixa um .zip com os PNGs deste carrossel, prontos para postar">Baixar PNGs do carrossel</button>
+      <button type="button" id="edc-b-fechar" title="Volta para o pacote (as mudanças continuam aqui até você fechar o arquivo)">Voltar ao pacote</button>
+      <button type="button" id="edc-b-salvar" class="e-prim" title="Ctrl+S · baixa uma cópia deste pacote com as suas mudanças">Salvar cópia com as mudanças</button>
+    </div>
+  </header>
+  <div class="e-ferr">
+    <button type="button" id="edc-b-texto">+ Texto</button>
+    <button type="button" id="edc-b-imagem">+ Imagem</button>
+    <button type="button" id="edc-b-trocar">Trocar foto</button>
+    <button type="button" id="edc-b-frente" title="Traz o item para a frente">Para a frente</button>
+    <button type="button" id="edc-b-apagar">Apagar item</button>
+    <button type="button" id="edc-b-desfazer" title="Ctrl+Z">Desfazer</button>
+    <button type="button" id="edc-b-refazer" title="Ctrl+Shift+Z">Refazer</button>
+    <span class="e-dica">Clique seleciona · duplo clique escreve · arraste para mover · cantos mudam o tamanho</span>
+  </div>
+  <div class="e-corpo">
+    <nav class="e-lista" id="edc-lista" aria-label="Slides"></nav>
+    <main class="e-palco"><div class="e-canvas" id="edc-canvas"></div></main>
+    <aside class="e-lado">
+      <h3>Item selecionado</h3>
+      <div class="e-vazio" id="edc-nada">Clique num texto, foto ou caixa do slide para mudar fonte, cor e tamanho.</div>
+      <div id="edc-estilos"></div>
+      <h3 style="margin-top:18px">Camadas</h3>
+      <div id="edc-camadas"></div>
+    </aside>
+  </div>
+</div>
+<div id="edc-aviso" role="status" aria-live="polite"></div>
+
+<script type="text/plain" id="edc-fontes">/*__FONTES__*/</script>
+<script type="text/plain" id="edc-h2i">/*__H2I__*/</script>
+<script type="application/json" id="edc-dados">/*__DADOS__*/</script>
+<script>/*__GJS_JS__*/</script>
+<script>/*__JSZIP__*/</script>
+<script>
+(() => {
+// O próprio arquivo, como abriu: "Salvar cópia" devolve ele com os dados novos.
+const ORIG = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+const $ = id => document.getElementById(id);
+const D = JSON.parse($("edc-dados").textContent);
+const FONTES = $("edc-fontes").textContent;
+const H2I = $("edc-h2i").textContent;
+const FONTES_URL = URL.createObjectURL(new Blob([FONTES], { type: "text/css" }));
+const FACES = FONTES.split(/(?=@font-face)/).filter(Boolean)
+  .map(css => ({ css, fam: (css.match(/font-family:'([^']+)'/) || [])[1] || "" }));
+const S = { k: null, cur: null, gjs: null, carregando: false, t: 0, pendente: false };
+const car = () => D.carrosseis[S.k];
+
+let tAviso = 0;
+function aviso(msg, ms = 3500) {
+  clearTimeout(tAviso); $("edc-aviso").textContent = msg || "";
+  if (msg && ms) tAviso = setTimeout(() => { $("edc-aviso").textContent = ""; }, ms);
+}
+function fontesDo(sl) {   // só as fontes que o slide usa (o PNG sai bem mais rápido)
+  const txt = sl.base_css + "\n" + (sl.css || "") + "\n" + sl.html;
+  return FACES.filter(f => f.fam && txt.includes(f.fam)).map(f => f.css).join("\n");
+}
+function docSlide(sl, fontesInline) {
+  const f = fontesInline ? `<style>${fontesDo(sl)}</style>` : `<link rel="stylesheet" href="${FONTES_URL}">`;
+  return `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="${D.google}">${f}` +
+         `<style>${sl.base_css}\n${sl.css || ""}</style></head><body>${sl.html}</body></html>`;
+}
+
+// ── editor ──
+function criar() {
+  const P = (id, label, extra = {}) => ({ extend: id, label, ...extra });
+  const sel = (property, label, opts) => ({ property, label, type: "select", default: opts[0][0],
+                                            options: opts.map(([id, l]) => ({ id, label: l })) });
+  const ed = grapesjs.init({
+    container: "#edc-canvas", height: "100%", width: "auto", fromElement: false, storageManager: false,
+    telemetry: false,   // sem isso o GrapesJS manda dados para app.grapesjs.com
+    cssIcons: "", protectedCss: "", avoidInlineStyle: true, dragMode: "translate",
+    undoManager: { trackSelection: false },
+    selectorManager: { componentFirst: true },
+    panels: { defaults: [] },
+    blockManager: { blocks: [] },
+    layerManager: { appendTo: "#edc-camadas" },
+    canvas: { styles: [D.google, FONTES_URL] },
+    deviceManager: { devices: [{ id: "ig", name: "Instagram 4:5", width: "1080px", height: "1350px" }] },
+    assetManager: { assets: D.fotos.map(f => ({ src: f.src, name: f.nome })), autoAdd: true, uploadFile: subir },
+    i18n: { messages: { en: { assetManager: {
+      addButton: "Adicionar pelo endereço", inputPlh: "https://…", modalTitle: "Escolha a imagem",
+      uploadTitle: "Solte uma imagem aqui ou clique para escolher do computador" } } } },
+    styleManager: {
+      appendTo: "#edc-estilos",
+      sectors: [
+        { name: "Texto", open: true, properties: [
+          P("font-family", "Fonte", { options: D.familias.map(f => ({ id: `'${f}', serif`, label: f })) }),
+          P("font-size", "Tamanho"), P("font-weight", "Peso"),
+          sel("font-style", "Itálico", [["normal", "Normal"], ["italic", "Itálico"]]),
+          P("color", "Cor"), P("line-height", "Entrelinha"), P("letter-spacing", "Espaço entre letras"),
+          P("text-align", "Alinhamento"),
+          sel("text-transform", "Maiúsculas", [["none", "Normal"], ["uppercase", "TUDO MAIÚSCULO"], ["lowercase", "minúsculo"]]),
+          P("text-shadow", "Sombra do texto") ] },
+        { name: "Fundo e borda", open: false, properties: [
+          P("background-color", "Cor de fundo"), P("opacity", "Transparência"), P("border-radius", "Cantos arredondados"),
+          P("border", "Borda"), P("box-shadow", "Sombra") ] },
+        { name: "Tamanho e espaço", open: false, properties: [
+          P("width", "Largura"), P("height", "Altura"), P("padding", "Espaço interno"), P("margin", "Margem") ] },
+        { name: "Posição", open: false, properties: [ P("z-index", "Camada (frente/trás)"), P("transform", "Girar / mover") ] },
+      ],
+    },
+  });
+  ed.on("component:selected", c => { if (!c.get("resizable")) c.set({ resizable: true }, { avoidStore: true }); $("edc-nada").hidden = true; });
+  ed.on("component:deselected", () => { if (!ed.getSelected()) $("edc-nada").hidden = false; });
+  ed.on("update", () => {
+    if (S.carregando || !ed.UndoManager.hasUndo()) return;
+    marcar();
+    clearTimeout(S.t);
+    S.t = setTimeout(() => { guardar(); atualizaThumb(S.cur); }, 700);
+  });
+  return ed;
+}
+function marcar() { if (S.k == null) return; car().editado = true; S.pendente = true; $("edc-salvar-fixo").hidden = false; }
+
+function base(css) {
+  const doc = S.gjs.Canvas.getDocument(); if (!doc) return;
+  let st = doc.getElementById("base-slide");
+  if (!st) { st = doc.createElement("style"); st.id = "base-slide"; doc.head.prepend(st); }
+  st.textContent = css;
+}
+function zoom() {
+  const cv = S.gjs && S.gjs.Canvas; if (!cv || !$("edc-canvas").clientWidth) return;
+  if (cv.fitViewport) { cv.fitViewport({ gap: 28 }); return; }
+  const c = $("edc-canvas");
+  cv.setZoom(Math.max(10, Math.floor(Math.min((c.clientWidth - 56) / 1080, (c.clientHeight - 56) / 1350) * 100)));
+}
+function guardar() {
+  const sl = S.k != null && S.cur != null && car().slides[S.cur]; if (!sl || !S.gjs) return;
+  sl.html = S.gjs.getHtml().trim().replace(/^<body[^>]*>/i, "").replace(/<\/body>$/i, "");
+  sl.css = S.gjs.getCss({ avoidProtected: true }) || "";
+}
+function mostrar(i) {
+  guardar();
+  const sl = car().slides[i]; if (!sl) return;
+  S.carregando = true; S.cur = i;
+  const ed = S.gjs;
+  ed.select(null);
+  ed.setStyle(sl.css || "");        // antes do setComponents (senão some o estilo que vem no HTML)
+  ed.setComponents(sl.html);
+  base(sl.base_css);
+  ed.UndoManager.clear();
+  $("edc-nada").hidden = false;
+  lista();
+  setTimeout(() => { S.carregando = false; }, 400);
+}
+
+function bt(txt, titulo, fn, desligado) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = txt; b.title = titulo; b.setAttribute("aria-label", titulo);
+  b.disabled = !!desligado; b.addEventListener("click", fn); return b;
+}
+function lista() {
+  const L = $("edc-lista"); L.innerHTML = "";
+  const sl = car().slides;
+  sl.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "e-thumb"; b.dataset.i = i;
+    b.setAttribute("aria-label", `Slide ${i + 1}`); b.setAttribute("aria-current", i === S.cur ? "true" : "false");
+    const fr = document.createElement("iframe"); fr.tabIndex = -1; fr.title = `Slide ${i + 1}`; fr.srcdoc = docSlide(s);
+    const n = document.createElement("span"); n.className = "n"; n.textContent = i + 1;
+    b.append(fr, n); b.addEventListener("click", () => mostrar(i));
+    const ac = document.createElement("div"); ac.className = "e-sacoes";
+    ac.append(bt("↑", "Subir slide", () => mover(i, -1), i === 0),
+              bt("↓", "Descer slide", () => mover(i, 1), i === sl.length - 1),
+              bt("Copiar", "Duplicar slide", () => duplicar(i), sl.length >= 20),
+              bt("Apagar", "Apagar slide", () => apagarSlide(i), sl.length <= 1));
+    const w = document.createElement("div"); w.className = "e-item"; w.append(b, ac); L.append(w);
+  });
+}
+function atualizaThumb(i) {
+  const f = $("edc-lista").querySelector(`.e-thumb[data-i="${i}"] iframe`);
+  if (f && car().slides[i]) f.srcdoc = docSlide(car().slides[i]);
+}
+function mover(i, d) { guardar(); const s = car().slides, j = i + d; [s[i], s[j]] = [s[j], s[i]]; marcar(); S.cur = null; mostrar(j); }
+function duplicar(i) { guardar(); car().slides.splice(i + 1, 0, JSON.parse(JSON.stringify(car().slides[i]))); marcar(); S.cur = null; mostrar(i + 1); }
+function apagarSlide(i) {
+  if (!confirm(`Apagar o slide ${i + 1}?`)) return;
+  guardar(); car().slides.splice(i, 1); marcar(); S.cur = null;
+  mostrar(Math.min(i, car().slides.length - 1));
+}
+
+function raiz() { const w = S.gjs.getWrapper(); return w.find(".slide")[0] || w.components().at(0) || w; }
+function novoTexto() {
+  const [c] = raiz().append(`<div style="position:absolute;left:120px;top:560px;width:840px;z-index:30;font-family:'Montserrat', sans-serif;font-weight:700;font-size:64px;line-height:1.15;color:#1F1A17">Escreva aqui</div>`);
+  S.gjs.select(c);
+}
+function escolherImagem(fn) { const am = S.gjs.AssetManager; am.open({ select(a) { fn(a.getSrc()); am.close(); } }); }
+function novaImagem() {
+  escolherImagem(src => {
+    const [c] = raiz().append(`<img src="${src}" alt="" style="position:absolute;left:240px;top:380px;width:600px;height:auto;z-index:30;object-fit:cover">`);
+    S.gjs.select(c);
+  });
+}
+function trocarFoto() {
+  const c = S.gjs.getSelected();
+  if (!c) { aviso("Clique primeiro na foto do slide."); return; }
+  if (c.is("image")) { escolherImagem(src => c.set("src", src)); return; }
+  const f = c.getEl() ? getComputedStyle(c.getEl()).backgroundImage : "";
+  if (f && f.includes("url(")) { escolherImagem(src => c.addStyle({ "background-image": `url("${src}")` })); return; }
+  aviso("Este item não é uma foto. Clique na foto do slide (ou use + Imagem).");
+}
+function frente() {
+  const c = S.gjs.getSelected(); if (!c) return;
+  const e = { "z-index": "40" };
+  if (c.getEl() && getComputedStyle(c.getEl()).position === "static") e.position = "relative";
+  c.addStyle(e);
+}
+function apagarItem() {
+  const c = S.gjs.getSelected();
+  if (!c) { aviso("Clique no item que quer apagar."); return; }
+  if (c === raiz()) { aviso("Esse é o fundo do slide. Para tirar o slide inteiro, use Apagar na lista."); return; }
+  c.remove();
+}
+async function subir(e) {
+  const arqs = [...((e.dataTransfer && e.dataTransfer.files) || (e.target && e.target.files) || [])];
+  for (const f of arqs) {
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { aviso("Use uma imagem JPG, PNG ou WEBP."); continue; }
+    if (f.size > 8 * 1024 * 1024) { aviso("Imagem grande demais (máximo 8 MB)."); continue; }
+    const src = await new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = falha; r.readAsDataURL(f); });
+    S.gjs.AssetManager.add({ src, name: f.name });
+  }
+}
+
+// ── PNG: o slide montado num quadro escondido e desenhado pelo html-to-image ──
+async function pngDoSlide(sl) {
+  const fr = document.createElement("iframe");
+  fr.setAttribute("aria-hidden", "true");
+  fr.style.cssText = "position:fixed;left:-20000px;top:0;width:1080px;height:1350px;border:0";
+  document.body.append(fr);
+  try {
+    await new Promise(r => { fr.onload = r; fr.srcdoc = docSlide(sl, true); });
+    const w = fr.contentWindow, d = fr.contentDocument;
+    const sc = d.createElement("script"); sc.textContent = H2I; d.head.append(sc);
+    await d.fonts.ready;
+    await Promise.all([...d.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+    await new Promise(r => setTimeout(r, 150));
+    const alvo = d.querySelector(".slide") || d.body.firstElementChild || d.body;
+    const b = await w.htmlToImage.toBlob(alvo, { width: 1080, height: 1350, pixelRatio: 1, canvasWidth: 1080, canvasHeight: 1350 });
+    // copia os bytes para esta página antes de tirar o quadro (um Blob do quadro removido trava ao ser lido)
+    return new Blob([await b.arrayBuffer()], { type: "image/png" });
+  } finally { fr.remove(); }
+}
+function baixar(blob, nome) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+}
+async function travar(btn, fn) {
+  btn.disabled = true;
+  try { await fn(); } catch (e) { console.error(e); aviso("Não deu certo: " + (e && e.message || e), 7000); }
+  btn.disabled = false;
+}
+const n2 = i => String(i + 1).padStart(2, "0");
+async function zipDoCarrossel(k) {
+  if (k === S.k) guardar();
+  const c = D.carrosseis[k], zip = new JSZip();
+  for (let i = 0; i < c.slides.length; i++) {
+    aviso(`Gerando PNG ${i + 1} de ${c.slides.length}…`, 0);
+    zip.file(`${n2(i)}.png`, await pngDoSlide(c.slides[i]));
+  }
+  baixar(await zip.generateAsync({ type: "blob" }), `${c.arquivo}.zip`);
+  aviso(`${c.slides.length} PNGs baixados em ${c.arquivo}.zip`, 5000);
+}
+async function baixarSlide() {
+  guardar();
+  aviso("Gerando o PNG…", 0);
+  baixar(await pngDoSlide(car().slides[S.cur]), `${car().arquivo}_${n2(S.cur)}.png`);
+  aviso("PNG baixado.");
+}
+function salvarCopia() {
+  guardar();
+  D.editado_em = new Date().toISOString().slice(0, 16).replace("T", " ");
+  const tag = '<script type="application/json" id="edc-dados">';
+  const i = ORIG.indexOf(tag) + tag.length, j = ORIG.indexOf("</" + "script>", i);
+  const html = ORIG.slice(0, i) + JSON.stringify(D).replace(/</g, "\\u003c") + ORIG.slice(j);
+  const nome = decodeURIComponent(location.pathname.split("/").pop() || "") || "Pacote.html";
+  baixar(new Blob([html], { type: "text/html" }), nome.replace(/( ?\(\d+\))?\.html?$/i, "") + ".html");
+  S.pendente = false;
+  aviso("Cópia salva em Downloads. Para continuar depois, abra essa cópia.", 6000);
+}
+
+// ── no pacote ──
+const bloco = c => document.getElementById("carousel-" + c.ci);
+async function refazerFaixa(k) {   // as miniaturas do pacote passam a mostrar o carrossel editado
+  const c = D.carrosseis[k], b = bloco(c); if (!b) return;
+  const faixa = b.querySelector(".png-strip"), st = b.querySelector(".edc-status");
+  if (!faixa) return;
+  if (st) st.textContent = "Atualizando as miniaturas…";
+  const botoes = [];
+  for (let i = 0; i < c.slides.length; i++) {
+    const url = URL.createObjectURL(await pngDoSlide(c.slides[i]));
+    const bt = document.createElement("button");
+    bt.className = "png-slide"; bt.type = "button";
+    bt.setAttribute("aria-label", `Ampliar slide ${i + 1} de ${c.slides.length}`);
+    bt.setAttribute("onclick", "abrirSlide(this)");
+    const im = document.createElement("img"); im.src = url; im.alt = `Slide ${i + 1}`; im.width = 720; im.height = 900;
+    bt.append(im); botoes.push(bt);
+  }
+  faixa.replaceChildren(...botoes);
+  const cont = b.querySelector(".carousel-count"); if (cont) cont.textContent = `${c.slides.length} slides`;
+  if (st) st.textContent = "Editado";
+}
+async function abrir(k) {
+  S.k = k; S.cur = null;
+  const c = car();
+  $("edc-mini").textContent = `Editando · Carrossel ${String(c.ci + 1).padStart(2, "0")}${c.estilo ? " · " + c.estilo : ""}`;
+  $("edc-h").textContent = c.titulo;
+  $("edc").hidden = false; document.documentElement.style.overflow = "hidden";
+  if (!S.gjs) { S.gjs = criar(); await new Promise(r => S.gjs.on("load", r)); S.gjs.setDevice("ig"); }
+  mostrar(0);
+  requestAnimationFrame(zoom);
+}
+function fechar() {
+  guardar();
+  const k = S.k, mudou = car().editado && S.pendente;
+  $("edc").hidden = true; document.documentElement.style.overflow = "";
+  S.k = null;
+  if (mudou) refazerFaixa(k).catch(e => console.error(e));
+}
+
+D.carrosseis.forEach((c, k) => {
+  const b = bloco(c); if (!b) return;
+  const barra = document.createElement("div"); barra.className = "edc-barra";
+  const be = document.createElement("button"); be.type = "button"; be.className = "edc-prim"; be.textContent = "Editar este carrossel";
+  be.title = "Abre o editor: texto, fonte, cor, posição e fotos";
+  be.addEventListener("click", () => abrir(k));
+  const bp = document.createElement("button"); bp.type = "button"; bp.textContent = "Baixar PNGs (1080×1350)";
+  bp.title = "Baixa um .zip com os slides prontos para postar";
+  bp.addEventListener("click", e => travar(e.currentTarget, () => zipDoCarrossel(k)));
+  const st = document.createElement("span"); st.className = "edc-status";
+  barra.append(be, bp, st);
+  const nota = b.querySelector(".png-nota");
+  if (nota) { nota.textContent = "Clique num slide para ampliar."; nota.after(barra); }
+  else b.append(barra);
+  if (c.editado) refazerFaixa(k).catch(e => console.error(e));
+});
+const fixo = document.createElement("button");
+fixo.type = "button"; fixo.id = "edc-salvar-fixo"; fixo.className = "edc-salvar-fixo"; fixo.hidden = true;
+fixo.textContent = "Salvar cópia com as mudanças"; fixo.addEventListener("click", salvarCopia);
+document.body.append(fixo);
+
+$("edc-b-texto").addEventListener("click", novoTexto);
+$("edc-b-imagem").addEventListener("click", novaImagem);
+$("edc-b-trocar").addEventListener("click", trocarFoto);
+$("edc-b-frente").addEventListener("click", frente);
+$("edc-b-apagar").addEventListener("click", apagarItem);
+$("edc-b-desfazer").addEventListener("click", () => S.gjs.UndoManager.undo());
+$("edc-b-refazer").addEventListener("click", () => S.gjs.UndoManager.redo());
+$("edc-b-slide").addEventListener("click", e => travar(e.currentTarget, baixarSlide));
+$("edc-b-png").addEventListener("click", e => travar(e.currentTarget, () => zipDoCarrossel(S.k)));
+$("edc-b-fechar").addEventListener("click", fechar);
+$("edc-b-salvar").addEventListener("click", salvarCopia);
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && (S.pendente || !$("edc").hidden)) { e.preventDefault(); salvarCopia(); }
+  else if (e.key === "Escape" && !$("edc").hidden && !document.querySelector(".gjs-mdl-container:not([style*='none'])")) fechar();
+});
+window.addEventListener("beforeunload", e => { if (S.pendente) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("resize", () => requestAnimationFrame(zoom));
+window.EDC = { D, S, abrir, fechar, pngDoSlide, salvarCopia, zipDoCarrossel };   // para conferência
+})();
+</script>

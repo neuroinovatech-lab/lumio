@@ -1,0 +1,72 @@
+{
+ "estilo": "perguntas",
+ "slides": [
+  {
+   "tipo": "capa",
+   "titulo": "[7 caracteres]",
+   "subtitulo": "[29 caracteres]"
+  },
+  {
+   "numero": "01",
+   "pergunta": "[41 caracteres] com **destaque**",
+   "blocos": [
+    {
+     "t": "par",
+     "txt": "[100 caracteres]"
+    },
+    {
+     "t": "par",
+     "txt": "[80 caracteres] com **destaque**"
+    },
+    {
+     "t": "destaque",
+     "txt": "[46 caracteres]"
+    }
+   ]
+  },
+  {
+   "numero": "02",
+   "pergunta": "[37 caracteres] com **destaque**",
+   "blocos": [
+    {
+     "t": "par",
+     "txt": "[109 caracteres]"
+    },
+    {
+     "t": "par",
+     "txt": "[71 caracteres] com **destaque**"
+    },
+    {
+     "t": "destaque",
+     "txt": "[54 caracteres]"
+    }
+   ]
+  },
+  {
+   "numero": "03",
+   "pergunta": "[36 caracteres] com **destaque**",
+   "blocos": [
+    {
+     "t": "par",
+     "txt": "[57 caracteres]"
+    },
+    {
+     "t": "par",
+     "txt": "[75 caracteres]"
+    },
+    {
+     "t": "destaque",
+     "txt": "[35 caracteres]"
+    }
+   ]
+  },
+  {
+   "tipo": "fechamento",
+   "titulo": "[15 caracteres]",
+   "perguntas": [
+    "[45 caracteres]",
+    "[32 caracteres]"
+   ]
+  }
+ ]
+}

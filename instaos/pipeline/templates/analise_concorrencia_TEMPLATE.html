@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Análise de Concorrência — {{NOME}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800;9..144,900&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  /* Identidade {{NOME_CURTO}} (design/DESIGN.md). Nomes antigos das variaveis mantidos de proposito:
+     o corpo do relatorio usa var(--pink)/var(--amber)/var(--violet) inline. */
+  --papel:#EFE6CC; --papel-2:#F7F0DD; --papel-3:#E5D7B7;
+  --tinta:#1B1B1B; --vinho:#8E1F1F; --ouro:#E0A017; --ouro-claro:#F0BD47; --ouro-escuro:#7A5600;
+  --tijolo:#C96024; --salvia:#6E8B6B; --petroleo:#2E6B7A;
+  --arco:linear-gradient(90deg,#E0A017,#F0BD47,#C96024,#B0442A,#6E8B6B,#2E6B7A);
+  --bg: var(--papel); --s1: var(--papel-2); --s2: #F2E9D2; --s3: var(--papel-3);
+  --border: rgba(27,27,27,.14); --border-hi: rgba(27,27,27,.24);
+{{CSS_CORES_PERFIS}}
+  --cyan: #2E6B7A;
+  --green: #4A6847;   /* positivo (salvia escurecida) */
+  --red: #9E3B24;     /* negativo */
+  --text: #1B1B1B; --med: rgba(27,27,27,.72); --dim: #6B6457;
+  --font-display: 'Fraunces', Georgia, serif; --font-body: 'Newsreader', Georgia, serif; --font-mono: 'Courier Prime', 'Courier New', monospace;
+  --r: 14px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 16px; line-height: 1.55; min-height: 100vh;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.07'/></svg>"); }
+body::before { content: ''; display: block; height: 5px; background: var(--arco); }
+svg.i { width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.14em; flex-shrink: 0; }
+.wrap { position: relative; max-width: 1100px; margin: 0 auto; padding: 40px 24px 80px; }
+.header { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 24px; margin-bottom: 44px; padding-bottom: 28px; border-bottom: 1px solid var(--border-hi); }
+.header-label { font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--vinho); margin-bottom: 10px; }
+.header-title { font-family: var(--font-display); font-size: clamp(2rem, 4.4vw, 3.1rem); font-weight: 900; line-height: 1.04; letter-spacing: -1px; }
+.header-title span { color: var(--vinho); }
+.header-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.header-date { font-family: var(--font-mono); font-size: 0.78rem; color: var(--dim); }
+.verdict-pill { font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; padding: 6px 14px; border-radius: 20px;
+  background: var(--tinta) !important; color: var(--ouro-claro) !important; border: 1px solid var(--tinta) !important; display: inline-flex; align-items: center; gap: 7px; }
+.header-meta > div[style]:not(.verdict-pill) { color: var(--dim) !important; font-size: 0.7rem !important; }
+.section { margin-bottom: 40px; }
+.section-title { font-family: var(--font-display); font-size: 1.35rem; font-weight: 800; letter-spacing: -.3px; color: var(--text); margin-bottom: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); min-width: 40px; }
+.section-title span[style] { font-family: var(--font-mono) !important; font-size: 0.66rem !important; font-weight: 700 !important; letter-spacing: .14em !important;
+  background: rgba(142,31,31,.08) !important; color: var(--vinho) !important; border: 1px solid rgba(142,31,31,.22) !important; border-radius: 6px !important;
+  padding: 3px 8px !important; display: inline-flex; align-items: center; gap: 6px; }
+.card { background: var(--s1); border: 1px solid var(--border); border-radius: var(--r); padding: 22px; }
+.card-title { font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: .16em; margin-bottom: 14px; }
+.profiles-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 18px; }
+.profile-card { background: var(--s1); border: 1px solid var(--border); border-radius: var(--r); padding: 22px; position: relative; overflow: hidden; }
+.profile-card.featured { border: 2px solid var(--vinho); }
+.profile-handle { font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; }
+.profile-name { font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; margin-bottom: 12px; }
+.profile-badge { font-family: var(--font-mono); font-size: 0.64rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; padding: 3px 9px; border-radius: 6px; margin-bottom: 16px; display: inline-block; }
+.badge-focus { background: var(--vinho); color: #fff; }
+.badge-2 { background: rgba(201,96,36,.12); color: var(--violet); border: 1px solid rgba(201,96,36,.3); }
+.badge-3 { background: rgba(46,107,122,.1); color: var(--amber); border: 1px solid rgba(46,107,122,.28); }
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+.stat-label { font-family: var(--font-mono); font-size: 0.66rem; text-transform: uppercase; letter-spacing: .12em; color: var(--dim); margin-bottom: 2px; }
+.stat-val { font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; letter-spacing: -0.4px; }
+.stat-val.green { color: var(--green); } .stat-val.red { color: var(--red); }
+.stat-val.pink { color: var(--pink); } .stat-val.amber { color: var(--amber); } .stat-val.violet { color: var(--violet); }
+.position-block { background: var(--s1); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; margin-bottom: 18px; }
+.position-row { display: grid; grid-template-columns: 36px 1fr 100px 100px 100px 100px 100px; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); gap: 12px; }
+.position-row:last-child { border-bottom: none; }
+.position-row.header-row { background: var(--s2); font-family: var(--font-mono); font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--dim); padding-top: 10px; padding-bottom: 10px; }
+.position-row.highlight { background: rgba(142,31,31,.05); box-shadow: inset 4px 0 0 var(--vinho); }
+.rank-num { font-family: var(--font-display); font-size: 1.35rem; font-weight: 900; color: var(--dim); }
+.rank-num.r1, .rank-num.r2, .rank-num.r3 { color: var(--tinta); }
+.position-row.highlight .rank-num { color: var(--vinho); }
+.user-handle { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
+.user-desc { font-size: 0.82rem; color: var(--med); margin-top: 1px; }
+.metric-cell { text-align: right; }
+.metric-val { font-family: var(--font-display); font-size: 1rem; font-weight: 800; }
+.bar-section { margin-bottom: 22px; }
+.bar-item { margin-bottom: 14px; }
+.bar-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; gap: 10px; }
+.bar-name { font-size: 0.8rem; font-family: var(--font-mono); font-weight: 700; }
+.bar-value { font-family: var(--font-display); font-size: 1.02rem; font-weight: 800; }
+.bar-track { height: 8px; background: var(--s3); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; }
+.chart-wrap { position: relative; height: 220px; }
+.insights-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+.insight-card { background: var(--s1); border: 1px solid var(--border); border-left: 4px solid var(--border-hi); border-radius: var(--r); padding: 18px 20px; }
+.insight-icon { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; margin-bottom: 10px; font-size: 18px; background: var(--s3); color: var(--dim); }
+.insight-title { font-family: var(--font-display); font-size: 1.05rem; font-weight: 800; margin-bottom: 6px; line-height: 1.25; }
+.insight-text { font-size: 0.95rem; color: var(--med); line-height: 1.55; }
+.insight-text strong { color: var(--text); }
+.insight-card.positive { border-left-color: var(--salvia); } .insight-card.positive .insight-icon { background: rgba(110,139,107,.16); color: var(--green); }
+.insight-card.warning { border-left-color: var(--ouro); } .insight-card.warning .insight-icon { background: rgba(224,160,23,.2); color: var(--ouro-escuro); }
+.insight-card.negative { border-left-color: #B0442A; } .insight-card.negative .insight-icon { background: rgba(176,68,42,.12); color: var(--red); }
+.insight-card.info { border-left-color: var(--petroleo); } .insight-card.info .insight-icon { background: rgba(46,107,122,.12); color: var(--petroleo); }
+.insight-card .insight-title { color: var(--text) !important; }
+.reco-list { display: flex; flex-direction: column; gap: 10px; }
+.reco-item { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: start; background: var(--s1); border: 1px solid var(--border); border-radius: var(--r); padding: 18px; }
+.reco-num { font-family: var(--font-display); font-size: 1.3rem; font-weight: 900; color: var(--vinho); line-height: 1; padding-top: 2px; }
+.reco-title { font-family: var(--font-display); font-size: 1.08rem; font-weight: 800; margin-bottom: 4px; }
+.reco-desc { font-size: 0.95rem; color: var(--med); }
+.score-block { background: var(--tinta); color: #EFE6CC; border-radius: var(--r); padding: 28px; margin-bottom: 18px; display: grid; grid-template-columns: 1fr 2fr; gap: 28px; align-items: center; position: relative; overflow: hidden; }
+.score-block::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--arco); }
+.score-big { text-align: center; }
+.score-num { font-family: var(--font-display); font-size: 4.4rem; font-weight: 900; letter-spacing: -2px; line-height: 1; color: var(--ouro); }
+.score-label { font-family: var(--font-mono); font-size: 0.72rem; color: rgba(239,230,204,.6); letter-spacing: .18em; text-transform: uppercase; margin-top: 8px; }
+.score-big > div[style] { color: rgba(239,230,204,.82) !important; font-size: 0.9rem !important; }
+.score-breakdown { display: flex; flex-direction: column; gap: 12px; }
+.score-row { display: grid; grid-template-columns: 1fr auto 70px; align-items: center; gap: 12px; }
+.score-row-label { font-size: 0.95rem; color: rgba(239,230,204,.85); }
+.score-row-val { font-family: var(--font-display); font-size: 1rem; font-weight: 800; text-align: right; color: #EFE6CC !important; }
+.score-bar-mini { height: 6px; background: rgba(239,230,204,.15); border-radius: 3px; overflow: hidden; }
+.score-bar-fill { height: 100%; border-radius: 3px; background: var(--ouro); }
+.section > div[style*="margin-top:-16px"] { margin-top: 0 !important; font-size: 0.92rem !important; color: var(--med) !important; background: var(--s2) !important; }
+.growth-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 18px; }
+.growth-card { background: var(--s1); border: 1px solid var(--border) !important; border-radius: var(--r); padding: 20px; text-align: center; }
+.growth-icon { font-size: 22px; margin-bottom: 8px; color: var(--dim); display: flex; justify-content: center; }
+.growth-handle { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; color: var(--med); margin-bottom: 6px; display: inline-flex; align-items: center; gap: 5px; }
+.growth-num { font-family: var(--font-display); font-size: 2rem; font-weight: 900; letter-spacing: -1px; }
+.growth-sub { font-size: 0.86rem; color: var(--dim); margin-top: 4px; }
+.disclaimer { font-size: 0.88rem; color: var(--med); background: var(--s2); border: 1px dashed var(--border-hi); border-radius: 10px; padding: 12px 16px; margin-top: 12px; line-height: 1.5; }
+.disclaimer svg.i { color: var(--petroleo); margin-right: 4px; }
+.footer { border-top: 1px solid var(--border-hi); padding-top: 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 0.74rem; color: var(--dim); font-family: var(--font-mono); letter-spacing: .06em; }
+@media (max-width: 768px) {
+  .profiles-grid, .insights-grid, .growth-grid { grid-template-columns: 1fr; }
+  .position-row { grid-template-columns: 28px 1fr 80px 80px; }
+  .position-row > *:nth-child(n+6) { display: none; }
+  .header { grid-template-columns: 1fr; }
+  .header-meta { align-items: flex-start; }
+  .score-block { grid-template-columns: 1fr; }
+  .card > div[style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
+}
+@media print { body::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<!-- Marcadores {{NOME}}, {{VOCE_*}}, {{REF_*}}, {{CONC_*}}, {{ESTUDIO}}, {{CSS_CORES_PERFIS}}: pipeline/analise_nicho.py
+     preenche com o dono (dono/dono.json e dono/textos/). Do template o relatório usa só o <head>; este corpo é exemplo de layout. -->
+<div class="wrap">
+
+  <div class="header">
+    <div>
+      <div class="header-label">Análise de concorrência &middot; Reels do Instagram &middot; Mai 2026</div>
+      <h1 class="header-title">Como <span>você</span> está<br>no seu nicho</h1>
+    </div>
+    <div class="header-meta">
+      <div class="header-date">Gerado em 07/06/2026</div>
+      <div class="verdict-pill" style="background:rgba(46,107,122,.12);color:var(--amber);border:1px solid rgba(46,107,122,.25);"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg> Top do Nicho</div>
+      <div style="font-family:var(--font-mono);font-size:0.58rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);margin-top:4px;display:flex;align-items:center;gap:5px;"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg> Somente Reels</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Sua posição geral</div>
+    <div class="score-block">
+      <div class="score-big">
+        <div class="score-num">7.9</div>
+        <div class="score-label">Score / 10</div>
+        <div style="margin-top:12px;font-size:0.72rem;color:var(--med);">Top do nicho<br>com base sólida em crescimento</div>
+      </div>
+      <div class="score-breakdown">
+        <div class="score-row">
+          <div class="score-row-label">Crescimento de Seguidores</div>
+          <div class="score-row-val" style="color:var(--green)">10/10</div>
+          <div class="score-bar-mini"><div class="score-bar-fill" style="width:100%"></div></div>
+        </div>
+        <div class="score-row">
+          <div class="score-row-label">Engajamento (Eng Rate)</div>
+          <div class="score-row-val" style="color:var(--green)">10/10</div>
+          <div class="score-bar-mini"><div class="score-bar-fill" style="width:95%"></div></div>
+        </div>
+        <div class="score-row">
+          <div class="score-row-label">Views por Reel</div>
+          <div class="score-row-val" style="color:var(--amber)">6/10</div>
+          <div class="score-bar-mini"><div class="score-bar-fill" style="width:55%"></div></div>
+        </div>
+        <div class="score-row">
+          <div class="score-row-label">Hook Score</div>
+          <div class="score-row-val" style="color:var(--amber)">8/10</div>
+          <div class="score-bar-mini"><div class="score-bar-fill" style="width:80%"></div></div>
+        </div>
+        <div class="score-row">
+          <div class="score-row-label">Frequencia de Publicacao</div>
+          <div class="score-row-val" style="color:var(--green)">10/10</div>
+          <div class="score-bar-mini"><div class="score-bar-fill" style="width:100%"></div></div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:-16px;margin-bottom:28px;padding:14px 20px;background:var(--s2);border:1px solid var(--border);border-radius:var(--r);font-size:0.72rem;color:var(--med);line-height:1.7;">
+      <strong style="color:var(--dim);font-family:var(--font-mono);font-size:0.6rem;letter-spacing:2px;text-transform:uppercase;">Como a nota é calculada</strong><br>
+      Cada parte recebe uma nota de 0 a 10, comparando o <strong style="color:var(--text)">seu perfil</strong> com os outros dois.<br>
+      <span style="color:var(--dim)">&#8226;</span> <strong style="color:var(--text)">Crescimento (10/10)</strong> &mdash; +4,04% em 30d &mdash; 228/dia, LIDER do grupo ({{CONC_CURTO}} -0,24%)<br>
+      <span style="color:var(--dim)">&#8226;</span> <strong style="color:var(--text)">Engajamento (10/10)</strong> &mdash; 3,92% eng rate &mdash; proximo de {{REF_CURTO}} (4,12%) e quase o dobro de {{CONC_CURTO}} (2,10%)<br>
+      <span style="color:var(--dim)">&#8226;</span> <strong style="color:var(--text)">Views/Reel (6/10)</strong> &mdash; 71,4k avg views, 54% do volume de {{REF_CURTO}} (130,9k) e acima de {{CONC_CURTO}} (56,4k)<br>
+      <span style="color:var(--dim)">&#8226;</span> <strong style="color:var(--text)">Hook Score (8/10)</strong> &mdash; 7,8/10 &mdash; estimativa de campos (sem analise IA esta semana)<br>
+      <span style="color:var(--dim)">&#8226;</span> <strong style="color:var(--text)">Frequencia (10/10)</strong> &mdash; 49 posts em 30d (1.6/dia), acima de {{REF_CURTO}} (34) e {{CONC_CURTO}} (30)<br>
+      <span style="color:var(--dim);font-size:0.65rem;">Nota final = média ponderada: Alcance 30%, Engajamento 25%, Hook 20%, Crescimento 25%.</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Os três perfis <span style="font-family:var(--font-mono);font-size:0.55rem;background:rgba(142,31,31,.1);color:var(--pink);border:1px solid rgba(142,31,31,.2);border-radius:10px;padding:2px 8px;letter-spacing:1px;font-weight:400;"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg> REELS</span></div>
+    <div class="profiles-grid">
+
+      <div class="profile-card featured">
+        <div class="profile-handle" style="color:var(--pink)">@{{VOCE_ARROBA}}</div>
+        <div class="profile-name">{{VOCE_NOME}}</div>
+        <div class="profile-badge badge-focus">VOCÊ</div>
+        <div class="stat-grid">
+          <div><div class="stat-label">Seguidores</div><div class="stat-val">189,5k</div></div>
+          <div><div class="stat-label">Ganho 30d</div><div class="stat-val green">+9.063</div></div>
+          <div><div class="stat-label">Avg Views</div><div class="stat-val">70,8k</div></div>
+          <div><div class="stat-label">Eng Rate</div><div class="stat-val pink">3,80%</div></div>
+          <div><div class="stat-label">Hook Score</div><div class="stat-val">7,8/10</div></div>
+          <div><div class="stat-label">Media/dia</div><div class="stat-val green">228/dia</div></div>
+        </div>
+      </div>
+
+      <div class="profile-card">
+        <div class="profile-handle" style="color:var(--amber)">@{{REF_ARROBA}}</div>
+        <div class="profile-name">{{REF_NOME}}</div>
+        <div class="profile-badge badge-3">REFERÊNCIA</div>
+        <div class="stat-grid">
+          <div><div class="stat-label">Seguidores</div><div class="stat-val">443,1k</div></div>
+          <div><div class="stat-label">Ganho 30d</div><div class="stat-val green">+18.237</div></div>
+          <div><div class="stat-label">Avg Views</div><div class="stat-val amber">130,9k</div></div>
+          <div><div class="stat-label">Eng Rate</div><div class="stat-val amber">4,12%</div></div>
+          <div><div class="stat-label">Hook Score</div><div class="stat-val">7,8/10</div></div>
+          <div><div class="stat-label">Media/dia</div><div class="stat-val green">477/dia</div></div>
+        </div>
+      </div>
+
+      <div class="profile-card">
+        <div class="profile-handle" style="color:var(--violet)">@{{CONC_ARROBA}}</div>
+        <div class="profile-name">{{CONC_NOME}}</div>
+        <div class="profile-badge badge-2">CONCORRENTE</div>
+        <div class="stat-grid">
+          <div><div class="stat-label">Seguidores</div><div class="stat-val">177,3k</div></div>
+          <div><div class="stat-label">Ganho 30d</div><div class="stat-val red">-418</div></div>
+          <div><div class="stat-label">Avg Views</div><div class="stat-val">55,7k</div></div>
+          <div><div class="stat-label">Eng Rate</div><div class="stat-val violet">2,10%</div></div>
+          <div><div class="stat-label">Hook Score</div><div class="stat-val">7,0/10</div></div>
+          <div><div class="stat-label">Media/dia</div><div class="stat-val red">-13/dia</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="disclaimer">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg> <strong>Só Reels entram nesta análise.</strong> Carrosséis, fotos e outros formatos não foram incluídos. Avg Views e Eng Rate são calculados com base em <strong>todos os reels coletados</strong> ({{VOCE_CURTO}}: 210, {{REF_CURTO}}: 173, {{CONC_CURTO}}: 159 reels). O crescimento usa a contagem de seguidores do Instagram nos últimos 30 dias.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Ranking por métricas <span style="font-family:var(--font-mono);font-size:0.55rem;background:rgba(142,31,31,.1);color:var(--pink);border:1px solid rgba(142,31,31,.2);border-radius:10px;padding:2px 8px;letter-spacing:1px;font-weight:400;"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg> REELS</span></div>
+    <div class="position-block">
+      <div class="position-row header-row">
+        <div>#</div><div>Perfil</div>
+        <div style="text-align:right">Seguidores</div>
+        <div style="text-align:right">Avg Views</div>
+        <div style="text-align:right">Eng Rate</div>
+        <div style="text-align:right">Ganho 30d</div>
+        <div style="text-align:right">Hook</div>
+      </div>
+      <div class="position-row">
+        <div class="rank-num r1">1</div>
+        <div><div class="user-handle" style="color:var(--amber)">@{{REF_ARROBA}}</div><div class="user-desc">{{REF_NOME}} &middot; {{REF_DESC}}</div></div>
+        <div class="metric-cell"><div class="metric-val">440,2k</div></div>
+        <div class="metric-cell"><div class="metric-val" style="color:var(--amber)">130,9k</div></div>
+        <div class="metric-cell"><div class="metric-val" style="color:var(--amber)">4,12%</div></div>
+        <div class="metric-cell"><div class="metric-val" style="color:var(--green)">+15.277</div></div>
+        <div class="metric-cell"><div class="metric-val">7,8</div></div>
+      </div>
+      <div class="position-row highlight">
+        <div class="rank-num r2">2</div>
+        <div><div class="user-handle" style="color:var(--pink)">@{{VOCE_ARROBA}} <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg></div><div class="user-desc">{{VOCE_NOME}} &middot; {{VOCE_DESC}}</div></div>
+        <div class="metric-cell"><div class="metric-val">187,7k</div></div>
+        <div class="metric-cell"><div class="metric-val" style="color:var(--pink)">71,4k</div></div>
+        <div class="metric-cell"><div class="metric-val" style="color:var(--pink)">3,92%</div></div>
+        <div class="metric-cell"><div class="metric-val" style="color:var(--green)">+7.298</div></div>
+        <div class="metric-cell"><div class="metric-val">7,8</div></div>
+      </div>
+      <div class="position-row">
+        <div class="rank-num r3">3</div>
+        <div><div class="user-handle" style="color:var(--violet)">@{{CONC_ARROBA}}</div><div class="user-desc">{{CONC_NOME}} &middot; {{CONC_DESC}}</div></div>
+        <div class="metric-cell"><div class="metric-val">177,4k</div></div>
+        <div class="metric-cell"><div class="metric-val" style="color:var(--violet)">56,4k</div></div>
+        <div class="metric-cell"><div class="metric-val" style="color:var(--violet)">2,10%</div></div>
+        <div class="metric-cell"><div class="metric-val" style="color:var(--red)">-418</div></div>
+        <div class="metric-cell"><div class="metric-val">7,0</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Crescimento 30 dias (29/04 → 31/05)</div>
+    <div class="growth-grid">
+      <div class="growth-card" style="border-color:rgba(142,31,31,.3)">
+        <div class="growth-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div>
+        <div class="growth-handle" style="color:var(--pink)">@{{VOCE_ARROBA}} <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg></div>
+        <div class="growth-num" style="color:var(--pink)">+7.298</div>
+        <div class="growth-sub">+4,04% &middot; 228/dia &middot; <strong style="color:var(--green)">LIDER %</strong></div>
+      </div>
+      <div class="growth-card" style="border-color:rgba(46,107,122,.2)">
+        <div class="growth-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.2L7 22l5-3 5 3-1.5-7.8"/></svg></div>
+        <div class="growth-handle" style="color:var(--amber)">@{{REF_ARROBA}}</div>
+        <div class="growth-num" style="color:var(--amber)">+15.277</div>
+        <div class="growth-sub">+3,60% &middot; 477/dia</div>
+      </div>
+      <div class="growth-card" style="border-color:rgba(201,96,36,.2)">
+        <div class="growth-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/></svg></div>
+        <div class="growth-handle" style="color:var(--violet)">@{{CONC_ARROBA}}</div>
+        <div class="growth-num" style="color:var(--red)">-418</div>
+        <div class="growth-sub">-0,24% &middot; -13/dia</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Comparação de métricas <span style="font-family:var(--font-mono);font-size:0.55rem;background:rgba(142,31,31,.1);color:var(--pink);border:1px solid rgba(142,31,31,.2);border-radius:10px;padding:2px 8px;letter-spacing:1px;font-weight:400;"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg> REELS</span></div>
+    <div class="card">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;">
+        <div>
+          <div class="card-title" style="margin-bottom:18px;">Avg Views / Reel</div>
+          <div class="bar-section">
+            <div class="bar-item"><div class="bar-header"><span class="bar-name" style="color:var(--amber)">@{{REF_ARROBA}}</span><span class="bar-value" style="color:var(--amber)">130.931</span></div><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--amber)"></div></div></div>
+            <div class="bar-item"><div class="bar-header"><span class="bar-name" style="color:var(--pink)">@{{VOCE_ARROBA}}</span><span class="bar-value" style="color:var(--pink)">71.432</span></div><div class="bar-track"><div class="bar-fill" style="width:55%;background:var(--pink)"></div></div></div>
+            <div class="bar-item"><div class="bar-header"><span class="bar-name" style="color:var(--violet)">@{{CONC_ARROBA}}</span><span class="bar-value" style="color:var(--violet)">56.414</span></div><div class="bar-track"><div class="bar-fill" style="width:43%;background:var(--violet)"></div></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="card-title" style="margin-bottom:18px;">Engajamento Medio</div>
+          <div class="bar-section">
+            <div class="bar-item"><div class="bar-header"><span class="bar-name" style="color:var(--amber)">@{{REF_ARROBA}}</span><span class="bar-value" style="color:var(--amber)">4,12%</span></div><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--amber)"></div></div></div>
+            <div class="bar-item"><div class="bar-header"><span class="bar-name" style="color:var(--pink)">@{{VOCE_ARROBA}}</span><span class="bar-value" style="color:var(--pink)">3,92%</span></div><div class="bar-track"><div class="bar-fill" style="width:95%;background:var(--pink)"></div></div></div>
+            <div class="bar-item"><div class="bar-header"><span class="bar-name" style="color:var(--violet)">@{{CONC_ARROBA}}</span><span class="bar-value" style="color:var(--violet)">2,10%</span></div><div class="bar-track"><div class="bar-fill" style="width:51%;background:var(--violet)"></div></div></div>
+          </div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:10px;">
+        <div>
+          <div class="card-title" style="margin-bottom:18px;">Crescimento % (30d)</div>
+          <div class="bar-section">
+            <div class="bar-item"><div class="bar-header"><span class="bar-name" style="color:var(--pink)">@{{VOCE_ARROBA}}</span><span class="bar-value" style="color:var(--pink)">+4,04%</span></div><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--pink)"></div></div></div>
+            <div class="bar-item"><div class="bar-header"><span class="bar-name" style="color:var(--amber)">@{{REF_ARROBA}}</span><span class="bar-value" style="color:var(--amber)">+3,60%</span></div><div class="bar-track"><div class="bar-fill" style="width:89%;background:var(--amber)"></div></div></div>
+            <div class="bar-item"><div class="bar-header"><span class="bar-name" style="color:var(--violet)">@{{CONC_ARROBA}}</span><span class="bar-value" style="color:var(--violet)">-0,24%</span></div><div class="bar-track"><div class="bar-fill" style="width:6%;background:var(--violet)"></div></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="card-title" style="margin-bottom:18px;">Frequencia (Posts em 30d)</div>
+          <div class="bar-section">
+            <div class="bar-item"><div class="bar-header"><span class="bar-name" style="color:var(--pink)">@{{VOCE_ARROBA}}</span><span class="bar-value" style="color:var(--pink)">49</span></div><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--pink)"></div></div></div>
+            <div class="bar-item"><div class="bar-header"><span class="bar-name" style="color:var(--amber)">@{{REF_ARROBA}}</span><span class="bar-value" style="color:var(--amber)">34</span></div><div class="bar-track"><div class="bar-fill" style="width:69%;background:var(--amber)"></div></div></div>
+            <div class="bar-item"><div class="bar-header"><span class="bar-name" style="color:var(--violet)">@{{CONC_ARROBA}}</span><span class="bar-value" style="color:var(--violet)">30</span></div><div class="bar-track"><div class="bar-fill" style="width:61%;background:var(--violet)"></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Crescimento proporcional &middot; últimos 30 dias (%)</div>
+    <div class="card">
+      <div class="chart-wrap" style="height:240px"><canvas id="chartGrowth"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Frequência de publicação (últimos 30 dias)</div>
+    <div class="card">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;text-align:center;">
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--pink);margin-bottom:6px;">@{{VOCE_ARROBA}}</div>
+          <div style="font-family:var(--font-display);font-size:1.6rem;font-weight:800;color:var(--text);">49</div>
+          <div style="font-size:0.68rem;color:var(--dim);">posts em 30d &middot; 1.6/dia</div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--amber);margin-bottom:6px;">@{{REF_ARROBA}}</div>
+          <div style="font-family:var(--font-display);font-size:1.6rem;font-weight:800;color:var(--text);">34</div>
+          <div style="font-size:0.68rem;color:var(--dim);">posts em 30d &middot; 1.1/dia</div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--violet);margin-bottom:6px;">@{{CONC_ARROBA}}</div>
+          <div style="font-family:var(--font-display);font-size:1.6rem;font-weight:800;color:var(--text);">30</div>
+          <div style="font-size:0.68rem;color:var(--dim);">posts em 30d &middot; 1.0/dia</div>
+        </div>
+      </div>
+      <div class="disclaimer" style="margin-top:14px;">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg> Contagem real de posts publicados nos <strong>últimos 30 dias</strong> (29/04 → 31/05). {{VOCE_CURTO}} lidera em volume mantendo qualidade.
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">O que os números dizem</div>
+    <div class="insights-grid">
+      <div class="insight-card warning">
+        <div class="insight-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 17V10M12 17V5M18 17v-4"/></svg></div>
+        <div class="insight-title">Engajamento em 3,92% (vs {{REF_CURTO}} 4,12%)</div>
+        <div class="insight-text">Diferenca de 0.20pp (5% atras). Ainda lidera {{CONC_CURTO}} (2,10%) por 1,8x. Margem pra crescer com CTAs de comentario.</div>
+      </div>
+      <div class="insight-card positive">
+        <div class="insight-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.2L7 22l5-3 5 3-1.5-7.8"/></svg></div>
+        <div class="insight-title">Lider em ritmo de crescimento (% 30d)</div>
+        <div class="insight-text">{{VOCE_CURTO}} cresceu mais que {{REF_CURTO}} em %: +4,04% vs +3,60%. Em volume {{REF_CURTO}} ainda ganha mais (+15.277), mas {{VOCE_CURTO}} esta ganhando proporcionalmente mais relevancia.</div>
+      </div>
+      <div class="insight-card positive">
+        <div class="insight-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div>
+        <div class="insight-title">+7.298 seguidores em 30 dias</div>
+        <div class="insight-text">Crescimento de <strong>228/dia</strong> em base de 187.728. Trajetoria solida rumo aos 200k. {{CONC_CURTO}} perdeu seguidores no mesmo periodo (-418).</div>
+      </div>
+      <div class="insight-card warning">
+        <div class="insight-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <div class="insight-title">Avg Views em 71,4k (gap pra {{REF_CURTO}}: 59,5k)</div>
+        <div class="insight-text">{{VOCE_CURTO}} faz <strong>54%</strong> do volume de {{REF_CURTO}}. Eng rate alto sugere comunidade fiel, mas faltam shares pra romper algoritmo. <strong>CTAs de compartilhamento sao prioridade.</strong></div>
+      </div>
+      <div class="insight-card info">
+        <div class="insight-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 17V10M12 17V5M18 17v-4"/></svg></div>
+        <div class="insight-title">Frequencia: 49 posts em 30d (1.6/dia)</div>
+        <div class="insight-text">{{VOCE_CURTO}} postou mais que {{REF_CURTO}} (34) e {{CONC_CURTO}} (30). Ritmo acima mantendo qualidade.</div>
+      </div>
+      <div class="insight-card negative">
+        <div class="insight-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/></svg></div>
+        <div class="insight-title">{{CONC_CURTO}} em decadencia (-0,24%)</div>
+        <div class="insight-text">{{CONC_CURTO}} ganhou apenas <strong>-418</strong> em 30d. Eng rate 2,10%. Saiu do radar. {{VOCE_CURTO}} ja consolidou posicao de "concorrente direta superada".</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">O que fazer esta semana</div>
+    <div class="reco-list">
+      <div class="reco-item">
+        <div class="reco-num">01</div>
+        <div>
+          <div class="reco-title">Mirar lideranca em engajamento</div>
+          <div class="reco-desc">{{VOCE_CURTO}} esta a 0,2pp de {{REF_CURTO}} em eng rate. Fazer 1 reel celebrando a comunidade ("voces sao 3,9% engajados — o dobro da media do nicho"). Validacao social funciona.</div>
+        </div>
+      </div>
+      <div class="reco-item">
+        <div class="reco-num">02</div>
+        <div>
+          <div class="reco-title">Atacar gap de Avg Views com CTA de share</div>
+          <div class="reco-desc">{{VOCE_CURTO}} faz 71,4k/reel vs 130,9k de {{REF_CURTO}}. Ativar pedido explicito de share em pelo menos 2 dos 7 reels da semana ("manda pra alguem que precisa ouvir isso").</div>
+        </div>
+      </div>
+      <div class="reco-item">
+        <div class="reco-num">03</div>
+        <div>
+          <div class="reco-title">Manter ritmo de publicacao 1,5+/dia</div>
+          <div class="reco-desc">{{VOCE_CURTO}} postou 49 posts em 30d vs 34 de {{REF_CURTO}}. Sustentar esse ritmo eleva chance de viralizar 1x por semana (lei dos numeros do algoritmo).</div>
+        </div>
+      </div>
+      <div class="reco-item">
+        <div class="reco-num">04</div>
+        <div>
+          <div class="reco-title">Aproveitar tema-vencedor da semana: Sobrecarga Sensorial</div>
+          <div class="reco-desc">Video grande desta semana (título do vídeo grande da semana) tem alto potencial — explorar nos reels diarios para criar onda de conteudo conectado.</div>
+        </div>
+      </div>
+      <div class="reco-item">
+        <div class="reco-num">05</div>
+        <div>
+          <div class="reco-title">Forcar tema viral: Mulheres com diagnostico tardio</div>
+          <div class="reco-desc">Top hashtag da semana: #hashtagdasemana. Reels que abracam esse angulo (com hook claro nos 3s) tem 2-3x mais chance de quebrar a barreira dos 2,2M (recorde da {{VOCE_CURTO}}).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div>Lumio &middot; {{ESTUDIO}}</div>
+    <div>Gerado em 07/06/2026 &middot; semana de 31/mai a 06/jun</div>
+  </div>
+
+</div>
+
+<script>
+const ctx = document.getElementById('chartGrowth').getContext('2d');
+new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: ["2026-04-13", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-25", "2026-04-26", "2026-04-27", "2026-04-28", "2026-04-29", "2026-05-03", "2026-05-07", "2026-05-09", "2026-05-10", "2026-05-11", "2026-05-13", "2026-05-16", "2026-05-17", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-23", "2026-05-24", "2026-05-25", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-05-31"],
+    datasets: [
+      { label: '@{{VOCE_ARROBA}}', data: [0.0, 0.765, 0.971, 1.564, 2.565, 2.904, 2.989, 3.22, 3.36, 4.11, 4.547, 4.703, 4.858, 4.896, 5.037, 5.459, 6.016, 6.049, 6.139, 6.234, 6.332, 6.41, 6.493, 6.6, 6.662, 6.748, 6.914, 7.042, 7.131, 7.541], borderColor: '#8E1F1F', backgroundColor: 'rgba(142,31,31,0.08)', tension: 0.4, pointRadius: 0, fill: true, borderWidth: 2 },
+      { label: '@{{REF_ARROBA}}', data: [0.0, 0.413, 0.765, 1.562, 2.606, 2.815, 2.874, 3.023, 3.13, 3.71, 3.894, 4.017, 4.124, 4.158, 4.332, 4.725, 4.954, 5.012, 5.127, 5.235, 5.338, 5.518, 5.726, 5.948, 6.023, 6.129, 6.246, 6.358, 6.49, 6.838], borderColor: '#2E6B7A', backgroundColor: 'rgba(46,107,122,0.05)', tension: 0.4, pointRadius: 0, fill: true, borderWidth: 2 },
+      { label: '@{{CONC_ARROBA}}', data: [0.0, 0.011, 0.061, 0.272, 0.571, 0.567, 0.564, 0.563, 0.553, 0.617, 0.403, 0.317, 0.315, 0.313, 0.291, 0.309, 0.318, 0.321, 0.321, 0.309, 0.317, 0.312, 0.311, 0.317, 0.32, 0.309, 0.307, 0.305, 0.302, 0.317], borderColor: '#C96024', backgroundColor: 'rgba(201,96,36,0.05)', tension: 0.4, pointRadius: 0, fill: true, borderWidth: 2 }
+    ]
+  },
+  options: {
+    animation: false,
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#5E574B', font: { family: 'Courier Prime', size: 10 } } },
+                tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + c.parsed.y.toFixed(2) + '%' } } },
+    scales: {
+      x: { ticks: { color: '#6B6457', font: { family: 'Courier Prime', size: 9 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, grid: { display: false } },
+      y: { ticks: { color: '#6B6457', font: { family: 'Courier Prime', size: 9 }, callback: (v) => v.toFixed(1) + '%' }, grid: { color: 'rgba(27,27,27,0.1)' } }
+    }
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "todo_dia": ["perfis"],
+  "semanal": {"dia": "domingo", "etapas": ["scraping_completo", "semana_completa", "auto_analise"]},
+  "semana": {"my_username": "", "n_carrosseis": 7, "n_scripts": 7,
+             "n_video_grande": 1, "include_analise": true, "include_pacote": true}
+}

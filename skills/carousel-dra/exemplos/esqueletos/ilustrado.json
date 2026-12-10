@@ -1,0 +1,101 @@
+{
+ "estilo": "ilustrado",
+ "slides": [
+  {
+   "tipo": "capa",
+   "kicker": "[12 caracteres]",
+   "titulo": "[6 caracteres]\n[6 caracteres]",
+   "subtitulo": "[38 caracteres]"
+  },
+  {
+   "rotulo": "[15 caracteres]",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[14 caracteres]\n[24 caracteres] com **destaque**"
+    },
+    {
+     "t": "par",
+     "txt": "[132 caracteres]"
+    },
+    {
+     "t": "destaque",
+     "txt": "[23 caracteres]\n[18 caracteres]"
+    },
+    {
+     "t": "icone",
+     "nome": "relogio"
+    }
+   ]
+  },
+  {
+   "rotulo": "[8 caracteres]",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[16 caracteres]\n[13 caracteres] com **destaque**"
+    },
+    {
+     "t": "lista",
+     "itens": [
+      "[18 caracteres]",
+      "[26 caracteres]",
+      "[25 caracteres]"
+     ]
+    },
+    {
+     "t": "par",
+     "txt": "[73 caracteres]"
+    },
+    {
+     "t": "icone",
+     "nome": "cerebro"
+    }
+   ]
+  },
+  {
+   "rotulo": "[11 caracteres]",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[13 caracteres]\n[22 caracteres] com **destaque**"
+    },
+    {
+     "t": "numerada",
+     "itens": [
+      "[41 caracteres]",
+      "[28 caracteres]",
+      "[33 caracteres]",
+      "[36 caracteres]"
+     ]
+    },
+    {
+     "t": "destaque",
+     "txt": "[32 caracteres]"
+    }
+   ]
+  },
+  {
+   "rotulo": "[7 caracteres]",
+   "blocos": [
+    {
+     "t": "titulo",
+     "txt": "[13 caracteres]\n[14 caracteres] e ==segunda cor=="
+    },
+    {
+     "t": "par",
+     "txt": "[63 caracteres]"
+    },
+    {
+     "t": "destaque",
+     "cor": 2,
+     "txt": "[20 caracteres]\n[22 caracteres]"
+    },
+    {
+     "t": "icone",
+     "nome": "casa"
+    }
+   ]
+  }
+ ]
+}

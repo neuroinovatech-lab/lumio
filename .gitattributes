@@ -1,0 +1,10 @@
+# O Mac não roda script com fim de linha do Windows ("bad interpreter: /bin/bash^M").
+# Estes ficam com LF em qualquer máquina, inclusive no checkout do Windows (core.autocrlf=true).
+*.command text eol=lf
+*.sh      text eol=lf
+*.plist   text eol=lf
+ferramentas/hooks/* text eol=lf
+
+*.png  binary
+*.jpg  binary
+*.ttf  binary

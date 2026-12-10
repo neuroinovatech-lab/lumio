@@ -1,0 +1,18 @@
+# CLIProxyAPI do Lumio: faz o Lumio falar com o Claude pela assinatura (sem chave de API).
+# O instalador copia este arquivo para config.yaml (que fica fora do git).
+# TRAVADO em 127.0.0.1: nunca expor a porta 8317 (sem TLS e com chave fixa, quem alcança a
+# porta gasta a assinatura).
+host: "127.0.0.1"
+port: 8317
+tls:
+  enable: false
+remote-management:
+  allow-remote: false
+  secret-key: ""            # vazio = API de gestão desligada
+  disable-control-panel: true
+auth-dir: "~/.cli-proxy-api"  # aqui fica o login da conta Claude (fora do repositório)
+api-keys:
+  - "sk-local"              # chave local; bate com CLIPROXY_KEY do ia.py
+debug: false
+pprof:
+  enable: false
