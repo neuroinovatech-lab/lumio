@@ -11,6 +11,17 @@ computador, na pasta `instaos/dono/`. Nada pessoal fica neste repositório.
 
 ## Instalar no Mac
 
+### Com o Claude Code (o jeito mais fácil)
+
+No Mac, abra o Claude Code e mande esta mensagem:
+
+> Instale o Lumio neste Mac. Rode `curl -fsSL https://raw.githubusercontent.com/neuroinovatech-lab/lumio/main/INSTALAR_COM_CLAUDE.md`, leia o guia inteiro e siga à risca.
+
+O Claude instala tudo e pergunta quem é o dono do perfil. Senhas, o login do Claude, o do
+Instagram e a chave do Gemini ficam com você: ele diz onde clicar.
+
+### Sem o Claude Code
+
 1. Baixe o Lumio em https://github.com/neuroinovatech-lab/lumio: botão verde **Code** >
    **Download ZIP**. Abra o arquivo baixado (ele vira a pasta **lumio-main**) e entre na pasta **mac**.
 2. Clique duas vezes em **Instalar Lumio.command**.

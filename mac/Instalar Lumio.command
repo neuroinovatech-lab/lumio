@@ -19,6 +19,9 @@ set -u
 ORIGEM="$(cd "$(dirname "$0")/.." && pwd)"
 LUMIO="${LUMIO_HOME:-$HOME/Lumio}"
 PORTA="${LUMIO_PORT:-8100}"
+# LUMIO_SEM_PERGUNTAS=1: modo para o Claude Code instalar (nada espera o teclado; o que
+# precisa da senha do Mac é pulado e explicado no fim). Ver INSTALAR_COM_CLAUDE.md.
+SEM_PERGUNTAS="${LUMIO_SEM_PERGUNTAS:-0}"
 CLIPROXY_VERSAO="8.1.18"
 # sha256 publicados no release oficial (github.com/router-for-me/CLIProxyAPI, v8.1.18)
 SHA_ARM="dedbb5b69e4f84dfc3624a9f3daff60b185df7e88c358c42948fe858b0cbaafb"
@@ -28,6 +31,10 @@ passo() { printf "\n\033[1m%s\033[0m\n" "$1"; }
 ok()    { printf "   ok: %s\n" "$1"; }
 falha() {
   printf "\n\033[31mNão deu certo: %s\033[0m\n" "$1"
+  if [ "$SEM_PERGUNTAS" = "1" ]; then
+    printf "LUMIO_FALHA: %s\n" "$1"
+    exit "${2:-1}"
+  fi
   printf "Tire uma foto desta janela e mande para o suporte.\n"
   read -r -p "Aperte Enter para fechar." _
   exit 1
@@ -41,6 +48,10 @@ echo "Pode deixar a janela aberta e ir fazendo outra coisa."
 passo "1/6  Programas de base"
 if [ -x /opt/homebrew/bin/brew ]; then eval "$(/opt/homebrew/bin/brew shellenv)"
 elif [ -x /usr/local/bin/brew ]; then eval "$(/usr/local/bin/brew shellenv)"; fi
+if ! command -v brew >/dev/null 2>&1 && [ "$SEM_PERGUNTAS" = "1" ]; then
+  # o Homebrew pede a senha do Mac: só a própria pessoa pode digitar
+  falha "PRECISA_HOMEBREW: falta o Homebrew, e ele pede a senha do Mac. A pessoa roda no Terminal: /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"" 2
+fi
 if ! command -v brew >/dev/null 2>&1; then
   echo "   Vou instalar o Homebrew. Ele vai pedir a SUA senha do Mac (a de ligar o computador)."
   echo "   Ao digitar, nada aparece na tela: é normal. Depois aperte Enter."
@@ -88,6 +99,9 @@ mkdir -p logs scheduled_tasks/logs ig_scrape_out
 # qual versão foi instalada (o botão "Atualizar" do Lumio parte daqui)
 if [ -d "$ORIGEM/.git" ] && command -v git >/dev/null 2>&1; then
   git -C "$ORIGEM" rev-parse HEAD > .versao_instalada 2>/dev/null || rm -f .versao_instalada
+elif [ -n "${LUMIO_VERSAO:-}" ]; then
+  # baixado como pacote (sem .git): quem baixou informa o commit, e o aviso de atualização não aparece à toa
+  printf "%s\n" "$LUMIO_VERSAO" > .versao_instalada
 fi
 ok "código no lugar (dados e logins de antes continuam)"
 
@@ -147,11 +161,17 @@ ok "rotina todo dia às 05:30"
 echo
 echo "   Para a rotina das 05:30 rodar, o Mac precisa estar acordado."
 echo "   Posso programar o Mac para acordar sozinho às 05:25 (pede a senha do Mac)."
-read -r -p "   Programar o Mac para acordar às 05:25? (s/n) " RESP
+if [ "$SEM_PERGUNTAS" = "1" ]; then
+  RESP="pular"
+  echo "   LUMIO_DESPERTAR_PENDENTE: para acordar às 05:25, a pessoa roda no Terminal (pede a senha do Mac):"
+  echo "   sudo pmset repeat wakeorpoweron MTWRFSU 05:25:00"
+else
+  read -r -p "   Programar o Mac para acordar às 05:25? (s/n) " RESP
+fi
 if [ "$RESP" = "s" ] || [ "$RESP" = "S" ]; then
   sudo pmset repeat wakeorpoweron MTWRFSU 05:25:00 && ok "o Mac vai acordar às 05:25 (deixe na tomada)" \
     || echo "   Não programei o despertar. Se o Mac estiver dormindo, a rotina roda quando ele acordar."
-else
+elif [ "$RESP" != "pular" ]; then
   echo "   Sem despertar: se o Mac estiver dormindo às 05:30, a rotina roda assim que ele acordar."
 fi
 
@@ -175,5 +195,9 @@ if curl -s -o /dev/null "http://localhost:$PORTA"; then
   echo "  2. Scraping > Login (salvar cookies): entre no Instagram na janela do Chrome que abrir."
 else
   falha "o Lumio não respondeu em http://localhost:$PORTA. Veja $LOGS/servidor.log"
+fi
+if [ "$SEM_PERGUNTAS" = "1" ]; then
+  echo "LUMIO_INSTALADO_OK em $LUMIO (porta $PORTA)"
+  exit 0
 fi
 read -r -p "Aperte Enter para fechar." _
