@@ -115,7 +115,7 @@ A resposta tem que trazer `"ok": true`. Depois ela pode mudar tudo em
 
 ## Passo 5: o que só a pessoa pode fazer
 
-Abra o Lumio com `open http://localhost:8100` e guie a pessoa por estas três coisas,
+Abra o Lumio com `open http://localhost:8100` e guie a pessoa por estas quatro coisas,
 uma de cada vez. Você não clica nem digita nada nelas.
 
 1. **Conta Claude:** em **Configurações › Inteligência**, clicar em **Conectar conta Claude**
@@ -129,6 +129,14 @@ uma de cada vez. Você não clica nem digita nada nelas.
 3. **Instagram:** em **Scraping**, clicar em **Login (salvar cookies)**. Na janela do Chrome
    que abrir, entrar no Instagram e fechar a janela depois. De preferência com uma conta
    secundária: é ela que visita os perfis acompanhados.
+4. **Números oficiais do Instagram** (alcance, quem não segue, tempo assistido, quantos pulam
+   o reel): em **Configurações › Instagram oficial**, clicar em **Conectar com o Instagram**.
+   Na tela da Meta, entrar no Instagram **da própria conta** (a principal, não a secundária),
+   escolher ou criar o portfólio empresarial, marcar a conta e clicar em **Continue**. Volta
+   sozinho para o Lumio, já ligado. Só funciona se a conta for profissional (Criador ou
+   Empresa) e se a pessoa tiver aceitado o convite de testador do app Lumio. Se a Meta
+   disser que o app não está disponível, é isso que falta: avise quem passou o Lumio.
+   Confira com `curl -s http://localhost:8100/api/oficial/status`: deve vir `"conectado": true`.
 
 ## Passo 6: primeira coleta
 
